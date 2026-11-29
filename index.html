@@ -167,6 +167,7 @@ const QUICK = [
   ['확인 후 연락', '확인하고 바로 연락드릴게요. 잠시만 기다려 주세요.']
 ];
 
+const REPLY_CHANNELS = ['sms', 'talktalk']; // 답장이 연결된 곳
 const S = { stores: [], convs: [], msgs: [], store: null, ch: 'all', sel: null, q: '', channelSub: null };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -290,7 +291,7 @@ function renderChat(scroll) {
     <span class="name">${esc(custName(c))}</span><span class="chip store-chip">${esc(storeName)}</span>${chipHtml(c.channel)}
     <span class="via">${esc(via)} · ${esc(storeName)} 계정</span>`;
   $('note').textContent = `${via}(${storeName})로 답장이 나갑니다. 보내기를 눌러야만 손님에게 갑니다.`;
-  const canReply = c.channel === 'sms';
+  const canReply = REPLY_CHANNELS.includes(c.channel);
   $('sendBtn').disabled = !canReply;
   $('reply').disabled = !canReply;
   if (!canReply) $('note').textContent = `${via} 답장은 아직 연결 전입니다.`;
@@ -345,11 +346,19 @@ async function send() {
   const body = $('reply').value.trim();
   if (!body || !S.sel || sending) return;
   sending = true; $('sendBtn').disabled = true;
-  const { error } = await sb.rpc('send_reply', { p_conversation: S.sel, p_body: body });
+  const conv = S.convs.find(x => x.id === S.sel) || {};
+  const { data: msgId, error } = await sb.rpc('send_reply', { p_conversation: S.sel, p_body: body });
   sending = false; $('sendBtn').disabled = false;
   if (error) { toast('보내지 못했습니다. 다시 눌러 주세요.'); return; }
   $('reply').value = ''; saveDraft();
-  toast('업무폰으로 보냈습니다. 몇 초 안에 손님에게 갑니다.');
+  if (conv.channel === 'talktalk') {
+    toast('네이버 톡톡으로 보내는 중…');
+    refresh();
+    const { data, error: fe } = await sb.functions.invoke('talktalk', { body: { message_id: msgId } });
+    toast(!fe && data && data.ok ? '톡톡으로 보냈습니다.' : '톡톡으로 보내지 못했습니다. 대화에 실패 이유가 표시됩니다.');
+  } else {
+    toast('업무폰으로 보냈습니다. 몇 초 안에 손님에게 갑니다.');
+  }
   refresh();
 }
 
