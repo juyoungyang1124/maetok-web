@@ -167,7 +167,7 @@ const QUICK = [
   ['확인 후 연락', '확인하고 바로 연락드릴게요. 잠시만 기다려 주세요.']
 ];
 
-const REPLY_CHANNELS = ['sms', 'talktalk', 'momcafe']; // 답장이 연결된 곳
+const REPLY_CHANNELS = ['sms', 'talktalk']; // 답장이 연결된 곳
 const S = { stores: [], convs: [], msgs: [], store: null, ch: 'all', sel: null, q: '', channelSub: null };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -184,6 +184,7 @@ function fmtTime(iso) {
   if (d.toDateString() === y.toDateString()) return '어제 ' + hm;
   return (d.getMonth()+1) + '/' + d.getDate() + ' ' + hm;
 }
+const cafeText = (t) => { const m = String(t || '').match(/^.*?채팅\s*:\s*"([\s\S]*)"\s*$/); return m ? m[1] : t; };
 const chipHtml = (ch) => { const c = CH[ch] || { label: ch, bg: '#eee', fg: '#333' }; return `<span class="chip" style="background:${c.bg};color:${c.fg}">${esc(c.label)}</span>`; };
 
 // ---------- 로그인 ----------
@@ -276,7 +277,7 @@ function renderList() {
     <button type="button" class="row${c.id === S.sel ? ' on' : ''}" data-conv="${esc(c.id)}">
       <div class="top">${chipHtml(c.channel)}<span class="time">${esc(fmtTime(c.last_message_at))}</span></div>
       <div class="name">${esc(custName(c))}</div>
-      <div class="last"><span>${esc((c.last_message || '').replace(/\s+/g, ' '))}</span>${c.unread ? `<span class="badge">${c.unread}</span>` : ''}</div>
+      <div class="last"><span>${esc((c.channel === 'momcafe' ? cafeText(c.last_message) : (c.last_message || '')).replace(/\s+/g, ' '))}</span>${c.unread ? `<span class="badge">${c.unread}</span>` : ''}</div>
     </button>`).join('');
 }
 function renderChat(scroll) {
@@ -295,7 +296,7 @@ function renderChat(scroll) {
   $('sendBtn').disabled = !canReply;
   $('reply').disabled = !canReply;
   if (!canReply) $('note').textContent = `${via} 답장은 아직 연결 전입니다.`;
-  if (c.channel === 'momcafe') $('note').textContent = `업무폰 카페 알림의 답장 기능으로 보냅니다. 업무폰에서 이 손님 알림을 지우거나 채팅을 열면 여기서는 답장이 안 되니, 그때는 카페 앱에서 답해 주세요.`;
+  if (c.channel === 'momcafe') $('note').textContent = '맘카페는 여기서 확인만 됩니다. 답장은 업무폰(또는 PC)의 네이버 카페 채팅에서 해 주세요.';
   const box = $('msgs');
   const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
   box.innerHTML = S.msgs.map(m => {
@@ -303,7 +304,8 @@ function renderChat(scroll) {
     let st = '';
     if (me) st = { pending: ' · 보내는 중…', sending: ' · 업무폰이 보내는 중…', sent: ' · 보냄', failed: ' · 보내기 실패' }[m.status] || '';
     const fail = me && m.status === 'failed';
-    return `<div class="msg${me ? ' me' : ''}${fail ? ' fail' : ''}"><div class="b">${esc(m.body)}</div>
+    const shown = c.channel === 'momcafe' && !me ? cafeText(m.body) : m.body;
+    return `<div class="msg${me ? ' me' : ''}${fail ? ' fail' : ''}"><div class="b">${esc(shown)}</div>
       <span class="t${fail ? ' err' : ''}">${esc(fmtTime(m.created_at))}${esc(st)}${fail && m.error ? ' (' + esc(m.error) + ')' : ''}</span></div>`;
   }).join('') || '<div class="empty">대화 내용이 없습니다.</div>';
   if (scroll || atBottom) box.scrollTop = box.scrollHeight;
