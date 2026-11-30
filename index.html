@@ -157,9 +157,9 @@ main{flex:1;display:flex;min-height:0}
         </div>
       </div>
     </section>
-    <section id="cafePane" class="hidden" aria-label="맘카페 채팅">
+    <section id="cafePane" class="hidden" aria-label="채팅 화면">
       <div id="cafeBar">
-        <span class="t">맘카페 채팅</span>
+        <span class="t" id="cafeTitle">맘카페 채팅</span>
         <button type="button" id="cafeBack" title="뒤로 (Backspace)" aria-label="뒤로">←</button>
         <button type="button" id="cafeList" title="채팅 목록 (Esc)" aria-label="채팅 목록">✕ 목록</button>
         <button type="button" id="cafeReload" title="새로고침" aria-label="새로고침">↻</button>
@@ -170,9 +170,9 @@ main{flex:1;display:flex;min-height:0}
       </div>
       <div id="cafeBox">
         <div id="cafeFallback" class="hidden">
-          <div style="font-size:17px;font-weight:700">맘카페 채팅은 PC 어플에서 열어 주세요</div>
-          <div style="font-size:14px">네이버가 다른 화면 안에 카페 채팅을 넣지 못하게 막아 두어서, 인터넷 창이나 휴대폰에서는 여기서 바로 볼 수 없습니다.</div>
-          <a href="https://talk.cafe.naver.com/channels" target="_blank" rel="noopener">새 창으로 카페 채팅 열기</a>
+          <div style="font-size:17px;font-weight:700" id="fbTitle">맘카페 채팅은 PC 어플에서 열어 주세요</div>
+          <div style="font-size:14px" id="fbText">네이버가 다른 화면 안에 카페 채팅을 넣지 못하게 막아 두어서, 인터넷 창이나 휴대폰에서는 여기서 바로 볼 수 없습니다.</div>
+          <a id="fbLink" href="https://talk.cafe.naver.com/channels" target="_blank" rel="noopener">새 창으로 카페 채팅 열기</a>
         </div>
       </div>
     </section>
@@ -311,7 +311,7 @@ function cafeCardHtml() {
   return `<button type="button" class="cafeCard" data-cafe-open="1">${chipHtml('momcafe')}<span class="tx"><b>카페 채팅 새 글 ${unread}건</b><span>${esc(custName(last))}: ${esc(cafeText(last.last_message || ''))}</span></span><span class="badge">${unread}</span></button>`;
 }
 function renderList() {
-  const rows = visibleConvs().filter(c => c.channel !== 'momcafe');
+  const rows = visibleConvs().filter(c => !EMBED[c.channel]);
   const card = cafeCardHtml();
   if (!rows.length) {
     $('list').innerHTML = card + `<div class="empty">${S.convs.some(c => c.store_id === S.store) ? '이 조건에 맞는 문의가 없어요.' : '아직 들어온 문의가 없어요.<br>손님 문자가 오면 여기에 바로 뜹니다.'}</div>`;
@@ -366,12 +366,12 @@ $('stores').addEventListener('click', (e) => {
 $('channels').addEventListener('click', (e) => {
   const b = e.target.closest('[data-ch]'); if (!b) return;
   S.ch = b.dataset.ch; renderChannels();
-  if (S.ch === 'momcafe') { enterCafe(); return; }
+  if (EMBED[S.ch]) { enterCafe(S.ch); return; }
   leaveCafe(); renderList();
 });
 $('q').addEventListener('input', (e) => { S.q = e.target.value; renderList(); });
 $('list').addEventListener('click', async (e) => {
-  if (e.target.closest('[data-cafe-open]')) { S.ch = 'momcafe'; renderChannels(); enterCafe(); return; }
+  if (e.target.closest('[data-cafe-open]')) { S.ch = 'momcafe'; renderChannels(); enterCafe('momcafe'); return; }
   const b = e.target.closest('[data-conv]'); if (!b) return;
   if (S.sel !== b.dataset.conv) { $('reply').value = store('maetok.draft.' + b.dataset.conv) || ''; }
   S.sel = b.dataset.conv;
@@ -415,7 +415,17 @@ async function send() {
 }
 
 // ---------- 맘카페 채팅 (PC 어플에서만 진짜 화면을 붙임) ----------
-const CAFE_URL = 'https://talk.cafe.naver.com/channels';
+// 탭별로 붙일 화면 (PC 어플이 이 주소만 허용함)
+const EMBED = {
+  momcafe: { url: 'https://talk.cafe.naver.com/channels', title: '맘카페 채팅', name: '카페 채팅',
+             why: '네이버가 다른 화면 안에 카페 채팅을 넣지 못하게 막아 두어서, 인터넷 창이나 휴대폰에서는 여기서 바로 볼 수 없습니다.',
+             first: '처음 한 번은 아래 화면에서 네이버에 직접 로그인해 주세요.' },
+  kakao_channel: { url: 'https://business.kakao.com/', title: '카톡 채널 1:1 채팅', name: '카카오비즈니스 파트너센터',
+             why: '카카오 파트너센터 화면은 PC 어플 안에서만 함께 보여 드릴 수 있습니다.',
+             first: '처음 한 번은 아래 화면에서 카카오 계정으로 직접 로그인하고, 관따 채널의 1:1 채팅으로 들어가 주세요. 다음부터는 그 화면부터 열립니다.' }
+};
+let embedMode = 'momcafe';
+let CAFE_URL = EMBED.momcafe.url;
 const desk = window.maetokDesktop && typeof window.maetokDesktop.embed === 'function' ? window.maetokDesktop : null;
 let cafeOn = false, cafeRaf = 0;
 let cafeZoom = Number(store('maetok.cafeZoom')) || 1;
@@ -442,18 +452,24 @@ document.addEventListener('visibilitychange', cafeSend);
 function showCafeZoom() { $('cafeZoomV').textContent = Math.round(cafeZoom * 100) + '%'; }
 async function setCafeZoom(z) {
   cafeZoom = Math.min(2, Math.max(0.5, Math.round(z * 10) / 10));
-  store('maetok.cafeZoom', String(cafeZoom)); showCafeZoom();
+  store('maetok.zoom.' + embedMode, String(cafeZoom)); showCafeZoom();
   if (desk) await desk.zoom(cafeZoom);
 }
-function enterCafe() {
+function enterCafe(mode) {
+  embedMode = EMBED[mode] ? mode : 'momcafe';
+  const E = EMBED[embedMode]; CAFE_URL = E.url;
+  $('cafeTitle').textContent = E.title; $('fbTitle').textContent = E.title + '은(는) PC 어플에서 열어 주세요';
+  $('fbText').textContent = E.why; $('fbLink').href = E.url; $('fbLink').textContent = '새 창으로 ' + E.name + ' 열기';
+  cafeZoom = Number(store('maetok.zoom.' + embedMode)) || Number(store('maetok.cafeZoom')) || 1;
+  if (cafeOn && desk) desk.embed(null); // 다른 화면으로 바뀌면 먼저 뗌
   cafeOn = true; document.body.classList.add('cafe');
   $('listPane').classList.add('hidden'); $('chatPane').classList.add('hidden'); $('cafePane').classList.remove('hidden');
   $('cafeFallback').classList.toggle('hidden', !!desk);
   ['cafeBack', 'cafeList', 'cafeReload', 'cafeZoomOut', 'cafeZoomIn'].forEach(id => { $(id).disabled = !desk; });
   showCafeZoom();
-  cafeMsg(desk ? '처음 한 번은 아래 화면에서 네이버에 직접 로그인해 주세요.' : '');
-  // 이 매장의 맘카페 새 글은 읽음으로
-  S.convs.filter(c => c.store_id === S.store && c.channel === 'momcafe' && c.unread).forEach(c => { c.unread = 0; sb.rpc('mark_read', { p_conversation: c.id }); });
+  cafeMsg(desk ? E.first : '');
+  // 이 매장의 이 채널 새 글은 읽음으로
+  S.convs.filter(c => c.store_id === S.store && c.channel === embedMode && c.unread).forEach(c => { c.unread = 0; sb.rpc('mark_read', { p_conversation: c.id }); });
   renderStores(); renderChannels();
   if (desk) { desk.zoom(cafeZoom); cafeSend(); }
 }
