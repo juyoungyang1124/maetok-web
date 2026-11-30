@@ -202,7 +202,7 @@ const QUICK = [
   ['확인 후 연락', '확인하고 바로 연락드릴게요. 잠시만 기다려 주세요.']
 ];
 
-const REPLY_CHANNELS = ['sms', 'talktalk', 'daangn']; // 답장이 연결된 곳
+const REPLY_CHANNELS = ['sms', 'talktalk', 'daangn', 'kakao_1on1']; // 답장이 연결된 곳
 const S = { stores: [], convs: [], msgs: [], store: null, ch: 'all', sel: null, q: '', channelSub: null };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -210,7 +210,7 @@ const store = (k, v) => { try { v === undefined ? (v = localStorage.getItem(k)) 
 
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('show'), 2600); }
 function fmtPhone(p) { const d = String(p || '').replace(/\D/g, ''); if (d.length === 11) return d.slice(0,3)+'-'+d.slice(3,7)+'-'+d.slice(7); if (d.length === 10) return d.slice(0,3)+'-'+d.slice(3,6)+'-'+d.slice(6); return p || ''; }
-function custName(c) { return c.customer_name || (c.channel === 'sms' || c.channel === 'kakao_1on1' ? fmtPhone(c.customer_key) : c.customer_key); }
+function custName(c) { return c.customer_name || (c.channel === 'sms' ? fmtPhone(c.customer_key) : c.customer_key); }
 function fmtTime(iso) {
   const d = new Date(iso), now = new Date();
   const hm = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
@@ -340,6 +340,7 @@ function renderChat(scroll) {
   $('sendBtn').disabled = !canReply;
   $('reply').disabled = !canReply;
   if (!canReply) $('note').textContent = `${via} 답장은 아직 연결 전입니다.`;
+  if (c.channel === 'kakao_1on1') $('note').textContent = '업무폰 카카오톡 알림의 답장 기능으로 보냅니다. 업무폰에서 이 손님 알림을 지우거나 카톡방을 열면 여기서는 답장이 안 되니, 그때는 업무폰 카톡에서 답해 주세요.';
   if (c.channel === 'daangn') $('note').textContent = '업무폰 당근 알림의 답장 기능으로 보냅니다. 업무폰에서 이 손님 알림을 지우거나 채팅을 열면 여기서는 답장이 안 되니, 그때는 당근 앱에서 답해 주세요.';
   if (c.channel === 'momcafe') $('note').textContent = '맘카페는 여기서 확인만 됩니다. 답장은 업무폰(또는 PC)의 네이버 카페 채팅에서 해 주세요.';
   const box = $('msgs');
