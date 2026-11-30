@@ -79,6 +79,21 @@ main{flex:1;display:flex;min-height:0}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.show{opacity:1}
 
+#cafePane{flex:1;display:flex;flex-direction:column;min-width:0;background:#fff}
+#cafeBar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);background:#fff}
+#cafeBar button{min-width:40px;min-height:36px;border:1px solid #C9CDD3;background:#fff;border-radius:8px;font-size:15px;padding:0 10px}
+#cafeBar .zoomv{min-width:52px;text-align:center;font-size:14px;color:var(--ink2)}
+#cafeBar .t{font-weight:700;margin-right:6px}
+#cafeMsg{margin-left:auto;font-size:13px;color:var(--mute)}
+#cafeMsg.err{color:var(--red);font-weight:700}
+#cafeBox{flex:1;min-height:300px;position:relative;background:var(--bg)}
+#cafeFallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;color:var(--ink2)}
+#cafeFallback a{background:var(--blue);color:#fff;border-radius:12px;padding:12px 20px;text-decoration:none;font-weight:700}
+.cafeCard{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid #EEF0F2;padding:14px 16px;background:#FDF2F7}
+.cafeCard .tx{flex:1;min-width:0}
+.cafeCard .tx b{display:block;font-size:15px}
+.cafeCard .tx span{display:block;color:var(--ink2);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
 @media (max-width:760px){
   header{padding:0 12px}
   .tab{min-height:52px;padding:0 10px;font-size:16px}
@@ -93,6 +108,7 @@ main{flex:1;display:flex;min-height:0}
   .msg{max-width:85%}
   #msgs{padding:14px}
   #composer{padding:10px 12px 14px}
+  body.cafe #cafePane{display:flex}
 }
 </style>
 </head>
@@ -138,6 +154,25 @@ main{flex:1;display:flex;min-height:0}
         <div class="send">
           <textarea id="reply" rows="2" placeholder="답장을 쓰세요 (Ctrl+Enter로 보내기)"></textarea>
           <button class="primary" id="sendBtn" type="button">보내기</button>
+        </div>
+      </div>
+    </section>
+    <section id="cafePane" class="hidden" aria-label="맘카페 채팅">
+      <div id="cafeBar">
+        <span class="t">맘카페 채팅</span>
+        <button type="button" id="cafeBack" title="뒤로 (Backspace)" aria-label="뒤로">←</button>
+        <button type="button" id="cafeList" title="채팅 목록 (Esc)" aria-label="채팅 목록">✕ 목록</button>
+        <button type="button" id="cafeReload" title="새로고침" aria-label="새로고침">↻</button>
+        <button type="button" id="cafeZoomOut" aria-label="작게">－</button>
+        <span class="zoomv" id="cafeZoomV">100%</span>
+        <button type="button" id="cafeZoomIn" aria-label="크게">＋</button>
+        <span id="cafeMsg" role="status"></span>
+      </div>
+      <div id="cafeBox">
+        <div id="cafeFallback" class="hidden">
+          <div style="font-size:17px;font-weight:700">맘카페 채팅은 PC 어플에서 열어 주세요</div>
+          <div style="font-size:14px">네이버가 다른 화면 안에 카페 채팅을 넣지 못하게 막아 두어서, 인터넷 창이나 휴대폰에서는 여기서 바로 볼 수 없습니다.</div>
+          <a href="https://talk.cafe.naver.com/channels" target="_blank" rel="noopener">새 창으로 카페 채팅 열기</a>
         </div>
       </div>
     </section>
@@ -193,7 +228,7 @@ async function boot() {
   if (data.session) startApp(); else showLogin();
   sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') showLogin(); });
 }
-function showLogin() { $('app').classList.add('hidden'); $('login').classList.remove('hidden'); $('email').value = store('maetok.email') || ''; }
+function showLogin() { if (typeof leaveCafe === 'function') leaveCafe(); $('app').classList.add('hidden'); $('login').classList.remove('hidden'); $('email').value = store('maetok.email') || ''; }
 $('loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   $('loginBtn').disabled = true; $('loginMsg').textContent = '';
@@ -267,13 +302,22 @@ function visibleConvs() {
   return S.convs.filter(c => c.store_id === S.store && (S.ch === 'all' || c.channel === S.ch) &&
     (!q || (c.customer_name || '').toLowerCase().includes(q) || (c.last_message || '').toLowerCase().includes(q) || (qd && String(c.customer_key).includes(qd))));
 }
+function cafeCardHtml() {
+  if (S.ch !== 'all') return '';
+  const cafe = S.convs.filter(c => c.store_id === S.store && c.channel === 'momcafe');
+  const unread = cafe.reduce((a, c) => a + (c.unread || 0), 0);
+  if (!unread) return '';
+  const last = cafe.filter(c => c.unread).sort((a, b) => String(b.last_message_at).localeCompare(String(a.last_message_at)))[0];
+  return `<button type="button" class="cafeCard" data-cafe-open="1">${chipHtml('momcafe')}<span class="tx"><b>카페 채팅 새 글 ${unread}건</b><span>${esc(custName(last))}: ${esc(cafeText(last.last_message || ''))}</span></span><span class="badge">${unread}</span></button>`;
+}
 function renderList() {
-  const rows = visibleConvs();
+  const rows = visibleConvs().filter(c => c.channel !== 'momcafe');
+  const card = cafeCardHtml();
   if (!rows.length) {
-    $('list').innerHTML = `<div class="empty">${S.convs.some(c => c.store_id === S.store) ? '이 조건에 맞는 문의가 없어요.' : '아직 들어온 문의가 없어요.<br>손님 문자가 오면 여기에 바로 뜹니다.'}</div>`;
+    $('list').innerHTML = card + `<div class="empty">${S.convs.some(c => c.store_id === S.store) ? '이 조건에 맞는 문의가 없어요.' : '아직 들어온 문의가 없어요.<br>손님 문자가 오면 여기에 바로 뜹니다.'}</div>`;
     return;
   }
-  $('list').innerHTML = rows.map(c => `
+  $('list').innerHTML = card + rows.map(c => `
     <button type="button" class="row${c.id === S.sel ? ' on' : ''}" data-conv="${esc(c.id)}">
       <div class="top">${chipHtml(c.channel)}<span class="time">${esc(fmtTime(c.last_message_at))}</span></div>
       <div class="name">${esc(custName(c))}</div>
@@ -316,14 +360,17 @@ function renderChat(scroll) {
 $('stores').addEventListener('click', (e) => {
   const b = e.target.closest('[data-store]'); if (!b) return;
   S.store = b.dataset.store; S.ch = 'all'; S.sel = null; store('maetok.store', S.store);
-  render();
+  leaveCafe(); render();
 });
 $('channels').addEventListener('click', (e) => {
   const b = e.target.closest('[data-ch]'); if (!b) return;
-  S.ch = b.dataset.ch; renderChannels(); renderList();
+  S.ch = b.dataset.ch; renderChannels();
+  if (S.ch === 'momcafe') { enterCafe(); return; }
+  leaveCafe(); renderList();
 });
 $('q').addEventListener('input', (e) => { S.q = e.target.value; renderList(); });
 $('list').addEventListener('click', async (e) => {
+  if (e.target.closest('[data-cafe-open]')) { S.ch = 'momcafe'; renderChannels(); enterCafe(); return; }
   const b = e.target.closest('[data-conv]'); if (!b) return;
   if (S.sel !== b.dataset.conv) { $('reply').value = store('maetok.draft.' + b.dataset.conv) || ''; }
   S.sel = b.dataset.conv;
@@ -365,6 +412,73 @@ async function send() {
   }
   refresh();
 }
+
+// ---------- 맘카페 채팅 (PC 어플에서만 진짜 화면을 붙임) ----------
+const CAFE_URL = 'https://talk.cafe.naver.com/channels';
+const desk = window.maetokDesktop && typeof window.maetokDesktop.embed === 'function' ? window.maetokDesktop : null;
+let cafeOn = false, cafeRaf = 0;
+let cafeZoom = Number(store('maetok.cafeZoom')) || 1;
+function cafeMsg(t, err) { const el = $('cafeMsg'); el.textContent = t || ''; el.classList.toggle('err', !!err); }
+function cafeRect() {
+  const r = $('cafeBox').getBoundingClientRect();
+  let ox = 0, oy = 0;
+  try { if (window.frameElement) { const f = window.frameElement.getBoundingClientRect(); ox = f.left; oy = f.top; } } catch (e) {}
+  return { url: CAFE_URL, x: r.left, y: r.top, w: r.width, h: r.height, offsetX: ox, offsetY: oy };
+}
+function cafeSend() {
+  cancelAnimationFrame(cafeRaf);
+  cafeRaf = requestAnimationFrame(async () => {
+    if (!desk) return;
+    if (!cafeOn || document.hidden || $('app').classList.contains('hidden')) { desk.embed(null); return; }
+    const res = await desk.embed(cafeRect());
+    if (res && !res.ok) cafeMsg('카페 화면을 열 수 없습니다 (' + res.error + ')', true);
+  });
+}
+const cafeRO = new ResizeObserver(() => { if (cafeOn) cafeSend(); });
+cafeRO.observe($('cafeBox'));
+window.addEventListener('resize', () => { if (cafeOn) cafeSend(); });
+document.addEventListener('visibilitychange', cafeSend);
+function showCafeZoom() { $('cafeZoomV').textContent = Math.round(cafeZoom * 100) + '%'; }
+async function setCafeZoom(z) {
+  cafeZoom = Math.min(2, Math.max(0.5, Math.round(z * 10) / 10));
+  store('maetok.cafeZoom', String(cafeZoom)); showCafeZoom();
+  if (desk) await desk.zoom(cafeZoom);
+}
+function enterCafe() {
+  cafeOn = true; document.body.classList.add('cafe');
+  $('listPane').classList.add('hidden'); $('chatPane').classList.add('hidden'); $('cafePane').classList.remove('hidden');
+  $('cafeFallback').classList.toggle('hidden', !!desk);
+  ['cafeBack', 'cafeList', 'cafeReload', 'cafeZoomOut', 'cafeZoomIn'].forEach(id => { $(id).disabled = !desk; });
+  showCafeZoom();
+  cafeMsg(desk ? '처음 한 번은 아래 화면에서 네이버에 직접 로그인해 주세요.' : '');
+  // 이 매장의 맘카페 새 글은 읽음으로
+  S.convs.filter(c => c.store_id === S.store && c.channel === 'momcafe' && c.unread).forEach(c => { c.unread = 0; sb.rpc('mark_read', { p_conversation: c.id }); });
+  renderStores(); renderChannels();
+  if (desk) { desk.zoom(cafeZoom); cafeSend(); }
+}
+function leaveCafe() {
+  if (!cafeOn) return;
+  cafeOn = false; document.body.classList.remove('cafe');
+  if (desk) desk.embed(null);
+  $('cafePane').classList.add('hidden'); $('listPane').classList.remove('hidden'); $('chatPane').classList.remove('hidden');
+}
+$('cafeBack').addEventListener('click', () => desk && desk.back());
+$('cafeList').addEventListener('click', () => desk && desk.list());
+$('cafeReload').addEventListener('click', () => desk && desk.reload());
+$('cafeZoomOut').addEventListener('click', () => setCafeZoom(cafeZoom - 0.1));
+$('cafeZoomIn').addEventListener('click', () => setCafeZoom(cafeZoom + 0.1));
+document.addEventListener('keydown', (e) => {
+  if (!cafeOn || !desk) return;
+  const tag = (e.target && e.target.tagName) || '';
+  if (e.key === 'Escape') { e.preventDefault(); desk.list(); }
+  else if (e.key === 'Backspace' && !/INPUT|TEXTAREA|SELECT/.test(tag) && !(e.target && e.target.isContentEditable)) { e.preventDefault(); desk.back(); }
+});
+if (desk && desk.onStatus) desk.onStatus((d) => {
+  if (!cafeOn) return;
+  if (d && d.ok === false) cafeMsg('카페 화면 불러오기 실패: ' + (d.errorDescription || d.errorCode), true);
+  else cafeMsg('');
+});
+if (desk && desk.info) desk.info().then(i => { if (i && i.zoom && !store('maetok.cafeZoom')) { cafeZoom = i.zoom; showCafeZoom(); } });
 
 boot();
 }
