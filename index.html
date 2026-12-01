@@ -426,6 +426,17 @@ const EMBED = {
 };
 let embedMode = 'momcafe';
 let CAFE_URL = EMBED.momcafe.url;
+// 태블릿 앱(안드로이드)은 같은 다리를 maetokAndroid 로 줌 → PC 어플과 같은 모양으로 맞춤
+if (!window.maetokDesktop && window.maetokAndroid) {
+  const A = window.maetokAndroid;
+  const P = (s) => { try { return Promise.resolve(s ? JSON.parse(s) : null); } catch (e) { return Promise.resolve(null); } };
+  window.maetokDesktop = {
+    embed: (p) => P(A.embed(p ? JSON.stringify(p) : '')),
+    back: () => P(A.ext('back', '')), list: () => P(A.ext('list', '')), reload: () => P(A.ext('reload', '')),
+    zoom: (z) => P(A.ext('zoom', String(z))), info: () => P(A.info()),
+    onStatus: (cb) => { window.__maetokStatus = cb; },
+  };
+}
 const desk = window.maetokDesktop && typeof window.maetokDesktop.embed === 'function' ? window.maetokDesktop : null;
 let cafeOn = false, cafeRaf = 0;
 let cafeZoom = Number(store('maetok.cafeZoom')) || 1;
