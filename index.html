@@ -253,9 +253,27 @@ async function startApp() {
   subscribe();
   clearInterval(startApp.poll); startApp.poll = setInterval(refresh, 15000); // 실시간이 끊겨도 15초마다 새로고침
 }
+// 읽음 처리: supabase 요청은 then/await 를 붙여야 실제로 보내짐 (예전엔 안 보내져서 숫자가 되돌아왔음)
+const pendingRead = new Set();
+function markRead(c) {
+  if (!c) return;
+  c.unread = 0;
+  if (pendingRead.has(c.id)) return;
+  pendingRead.add(c.id);
+  sb.rpc('mark_read', { p_conversation: c.id })
+    .then(({ error }) => { if (error) console.warn('읽음 처리 실패', error.message); })
+    .finally(() => pendingRead.delete(c.id));
+}
 async function loadConvs() {
   const { data, error } = await sb.from('conversations').select('*').order('last_message_at', { ascending: false }).limit(500);
-  if (!error) S.convs = data || [];
+  if (!error) {
+    S.convs = data || [];
+    // 읽음 요청이 아직 가는 중인 대화는 0으로 보여 줌
+    S.convs.forEach(c => { if (pendingRead.has(c.id)) c.unread = 0; });
+    // 지금 열어 둔 대화에 새 글이 오면 바로 읽음
+    const open = S.sel && document.body.classList.contains('chat') && !document.hidden ? S.convs.find(c => c.id === S.sel) : null;
+    if (open && open.unread) markRead(open);
+  }
   render();
 }
 async function loadMsgs() {
@@ -377,7 +395,7 @@ $('list').addEventListener('click', async (e) => {
   S.sel = b.dataset.conv;
   document.body.classList.add('chat');
   const c = S.convs.find(x => x.id === S.sel);
-  if (c && c.unread) { c.unread = 0; sb.rpc('mark_read', { p_conversation: S.sel }); }
+  if (c && c.unread) markRead(c);
   renderStores(); renderChannels(); renderList();
   await loadMsgs();
   if (window.innerWidth > 760) $('reply').focus();
@@ -480,7 +498,7 @@ function enterCafe(mode) {
   showCafeZoom();
   cafeMsg(desk ? E.first : '');
   // 이 매장의 이 채널 새 글은 읽음으로
-  S.convs.filter(c => c.store_id === S.store && c.channel === embedMode && c.unread).forEach(c => { c.unread = 0; sb.rpc('mark_read', { p_conversation: c.id }); });
+  S.convs.filter(c => c.store_id === S.store && c.channel === embedMode && c.unread).forEach(c => markRead(c));
   renderStores(); renderChannels();
   if (desk) { desk.zoom(cafeZoom); cafeSend(); }
 }
