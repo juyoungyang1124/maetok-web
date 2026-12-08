@@ -189,7 +189,7 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const CH = {
   kakao_channel: { label: '카톡 채널', via: '카카오톡 채널', bg: '#FEE500', fg: '#3C1E1E' },
-  kakao_1on1:    { label: '카톡 1:1', via: '카카오톡 1:1(업무폰)', bg: '#FFF6B3', fg: '#3C1E1E' },
+  kakao_1on1:    { label: '카톡', via: '카카오톡 1:1(업무폰)', bg: '#FFF6B3', fg: '#3C1E1E' },
   sms:           { label: '문자', via: '문자(업무폰)', bg: '#E8EEF7', fg: '#2B4C7E' },
   daangn:        { label: '당근', via: '당근 채팅(업무폰)', bg: '#FFE8D9', fg: '#A3400A' },
   talktalk:      { label: '네이버 톡톡', via: '네이버 톡톡', bg: '#E3F7E9', fg: '#127A3A' },
@@ -309,10 +309,10 @@ function renderStores() {
 function renderChannels() {
   const inStore = S.convs.filter(c => c.store_id === S.store);
   const keys = ['all', ...Object.keys(CH)];
-  $('channels').innerHTML = '<span class="lbl">들어온 곳</span>' + keys.map(k => {
-    const n = inStore.filter(c => k === 'all' || c.channel === k).length;
+  // 이름 옆 숫자는 안 읽은 문의만 (없으면 숫자 없음)
+  $('channels').innerHTML = keys.map(k => {
     const unread = inStore.filter(c => k === 'all' || c.channel === k).reduce((a, c) => a + (c.unread || 0), 0);
-    return `<button type="button" class="pill${S.ch === k ? ' on' : ''}" data-ch="${k}">${k === 'all' ? '전체' : esc(CH[k].label)} ${n}${unread ? ' · 새 ' + unread : ''}</button>`;
+    return `<button type="button" class="pill${S.ch === k ? ' on' : ''}" data-ch="${k}">${k === 'all' ? '전체' : esc(CH[k].label)}${unread ? ' <span class="badge">' + unread + '</span>' : ''}</button>`;
   }).join('');
 }
 function visibleConvs() {
