@@ -166,6 +166,7 @@ main{flex:1;display:flex;min-height:0}
         <button type="button" id="cafeZoomOut" aria-label="작게">－</button>
         <span class="zoomv" id="cafeZoomV">100%</span>
         <button type="button" id="cafeZoomIn" aria-label="크게">＋</button>
+        <button type="button" id="cafeLogout" title="이 매장의 이 화면 로그인을 지움">로그아웃</button>
         <span id="cafeMsg" role="status"></span>
       </div>
       <div id="cafeBox">
@@ -452,6 +453,7 @@ if (!window.maetokDesktop && window.maetokAndroid) {
     embed: (p) => P(A.embed(p ? JSON.stringify(p) : '')),
     back: () => P(A.ext('back', '')), list: () => P(A.ext('list', '')), reload: () => P(A.ext('reload', '')),
     zoom: (z) => P(A.ext('zoom', String(z))), info: () => P(A.info()),
+    logout: (p) => P(A.ext('logout', JSON.stringify(p || {}))),
     onStatus: (cb) => { window.__maetokStatus = cb; },
   };
 }
@@ -494,7 +496,7 @@ function enterCafe(mode) {
   cafeOn = true; document.body.classList.add('cafe');
   $('listPane').classList.add('hidden'); $('chatPane').classList.add('hidden'); $('cafePane').classList.remove('hidden');
   $('cafeFallback').classList.toggle('hidden', !!desk);
-  ['cafeBack', 'cafeList', 'cafeReload', 'cafeZoomOut', 'cafeZoomIn'].forEach(id => { $(id).disabled = !desk; });
+  ['cafeBack', 'cafeList', 'cafeReload', 'cafeZoomOut', 'cafeZoomIn', 'cafeLogout'].forEach(id => { $(id).disabled = !desk; });
   showCafeZoom();
   cafeMsg(desk ? E.first : '');
   // 이 매장의 이 채널 새 글은 읽음으로
@@ -511,6 +513,14 @@ function leaveCafe() {
 $('cafeBack').addEventListener('click', () => desk && desk.back());
 $('cafeList').addEventListener('click', () => desk && desk.list());
 $('cafeReload').addEventListener('click', () => desk && desk.reload());
+$('cafeLogout').addEventListener('click', async () => {
+  if (!desk || !desk.logout) { cafeMsg('어플을 최신으로 업데이트해 주세요', true); return; }
+  const sname = (S.stores.find(x => x.id === S.store) || {}).name || '';
+  const what = embedMode === 'kakao_channel' ? '카카오' : '네이버';
+  if (!confirm(sname + ' ' + what + ' 로그인을 이 기기에서 지울까요?\n지운 뒤 맞는 계정으로 다시 로그인하면 됩니다.')) return;
+  const r = await desk.logout({ url: CAFE_URL, store: S.store });
+  cafeMsg(r && r.ok ? '로그아웃했어요. 다시 로그인해 주세요.' : '로그아웃 실패', !(r && r.ok));
+});
 $('cafeZoomOut').addEventListener('click', () => setCafeZoom(cafeZoom - 0.1));
 $('cafeZoomIn').addEventListener('click', () => setCafeZoom(cafeZoom + 0.1));
 document.addEventListener('keydown', (e) => {
