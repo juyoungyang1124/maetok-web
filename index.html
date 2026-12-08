@@ -463,7 +463,7 @@ function cafeRect() {
   const r = $('cafeBox').getBoundingClientRect();
   let ox = 0, oy = 0;
   try { if (window.frameElement) { const f = window.frameElement.getBoundingClientRect(); ox = f.left; oy = f.top; } } catch (e) {}
-  return { url: CAFE_URL, x: r.left, y: r.top, w: r.width, h: r.height, offsetX: ox, offsetY: oy };
+  return { url: CAFE_URL, store: S.store, x: r.left, y: r.top, w: r.width, h: r.height, offsetX: ox, offsetY: oy }; // store: 매장마다 로그인 따로
 }
 function cafeSend() {
   cancelAnimationFrame(cafeRaf);
