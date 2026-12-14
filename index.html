@@ -140,6 +140,23 @@ main{flex:1;display:flex;min-height:0}
 .danger{color:var(--red);border-color:#F5B5AE}
 .snote{font-size:13px;color:var(--mute);margin-top:8px}
 #sPhoto{max-width:100%;max-height:420px;border:1px solid var(--line);border-radius:10px;margin-top:8px;display:block}
+#sSheet{display:none;flex:1;min-width:0;flex-direction:column;background:#fff}
+body.ssheet #sList,body.ssheet #sForm{display:none}
+body.ssheet #sSheet{display:flex}
+.shbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.shbar h2{margin:0 8px 0 0;font-size:18px}
+.shbar .snote{margin:0}
+#sSheetBox{flex:1;overflow:auto;padding:0 14px 30px}
+.sheet{border-collapse:collapse;font-size:13px;white-space:nowrap;margin-top:14px}
+.sheet caption{text-align:left;font-weight:700;font-size:15px;padding:6px 0}
+.sheet th,.sheet td{border:1px solid #D5D9DE;padding:5px 8px}
+.sheet th{background:#F1F3F5;font-weight:700;text-align:center}
+.sheet th.g{background:#DDE5F7;color:var(--blue-d)}
+.sheet td.n{text-align:right;font-variant-numeric:tabular-nums}
+.sheet td.neg{color:var(--red)}
+.sheet tbody tr{cursor:pointer}
+.sheet tbody tr:hover td{background:var(--blue-l)}
+.sheet tfoot td{background:#FAFBFC;font-weight:700}
 @media (max-width:760px){
   #sList{flex:1;border-right:0}
   #sForm{display:none;padding:12px 14px 40px}
@@ -242,11 +259,17 @@ main{flex:1;display:flex;min-height:0}
         <div class="sbar">
           <input id="sMonth" type="month" aria-label="달 고르기">
           <input id="sQ" type="search" placeholder="이름, 전화번호, 기종, 거래처, 판매자 찾기" aria-label="정산 건 찾기">
+          <button class="ghost" id="sSheetBtn" type="button">정산서 보기</button>
         </div>
         <div id="sSum"></div>
         <div id="sRows"></div>
       </div>
       <div id="sForm"><div class="empty">왼쪽에서 건을 고르거나, 개통서류를 올려 새로 쓰세요.</div></div>
+      <div id="sSheet">
+        <div class="shbar"><button class="ghost" id="sSheetBack" type="button">‹ 목록으로</button><h2 id="sSheetTitle"></h2>
+          <button class="ghost hidden" id="sSheetCsv" type="button">엑셀용 파일로 받기</button><span class="snote" id="sSheetNote"></span></div>
+        <div id="sSheetBox"></div>
+      </div>
     </section>
   </main>
 </div>
@@ -665,7 +688,7 @@ async function enterSettle() {
 }
 function leaveSettle(force) {
   if (!force && !sDiscardOk()) return;
-  sClose();
+  sClose(); document.body.classList.remove('ssheet');
   ST.on = false; $('settleBtn').textContent = '정산';
   $('settlePane').classList.add('hidden');
   ['channels', 'listPane', 'chatPane'].forEach(id => $(id).classList.remove('hidden'));
@@ -812,11 +835,11 @@ function renderSettleForm() {
     sField(c, 'seller_name', '판매자', { disabled: !edit || !ST.owner }) + `</div>`;
   if (money) {
     const dis = edit ? '' : ' disabled';
-    h += `<h3>리베이트</h3><div class="sgrid">` + sField(c, 'base_rebate', '기본 리베이트', { ...D, money: true }) + `</div>
+    h += `<h3>리베이트</h3><div class="sgrid">` + sField(c, 'base_rebate', '액면 (기본 리베이트)', { ...D, money: true }) + `</div>
       <div class="snote" style="margin:10px 0 6px">부가 항목 (차감은 금액 앞에 - 를 붙이세요)</div>
       <div id="sItems">${ST.items.map(i => sItemRow(i, dis)).join('')}</div>
       ${edit ? '<button class="ghost" id="sItemAdd" type="button">＋ 부가 항목 추가</button>' : ''}
-      <div class="total"><span>총리베 (기본 리베이트 + 부가 항목)</span><b id="sTotal">0</b></div>`;
+      <div class="total"><span>총리베 (액면 + 부가 항목)</span><b id="sTotal">0</b></div>`;
     h += `<h3>그 밖의 돈</h3><div class="sgrid">` +
       sField(c, 'extra_support', '추가지원금', { ...D, money: true }) +
       sField(c, 'cash_paid', '현금완납', { ...D, money: true }) +
@@ -905,6 +928,90 @@ async function deleteCase() {
   toast('지웠습니다.'); sClose(); loadSettle();
 }
 
+// ---------- 정산서 보기 (관저 정산서 양식: 거래처별 구역, 판매정보 · 정산 · 선납금 · 대리점정산 · 리베) ----------
+async function openSheet() {
+  if (!sDiscardOk()) return;
+  sClose();
+  const ids = ST.rows.filter(r => ST.money[r.id]).map(r => r.id);
+  const items = {};
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error } = await sb.from('settle_items').select('case_id,name,amount,sort').in('case_id', ids.slice(i, i + 100)).order('sort');
+    if (error) console.warn('부가 항목 불러오기 실패', error.message);
+    (data || []).forEach(x => { (items[x.case_id] = items[x.case_id] || []).push(x); });
+  }
+  ST.sheetItems = items;
+  document.body.classList.add('ssheet');
+  renderSheet();
+}
+function sheetGroups() {
+  const by = new Map();
+  ST.rows.forEach(r => { const v = r.vendor || '(거래처 없음)'; if (!by.has(v)) by.set(v, []); by.get(v).push(r); });
+  const rank = (v) => { const i = ST.vendors.indexOf(v); return v === '(거래처 없음)' ? 1e6 : i < 0 ? 1e5 : i; };
+  return [...by.entries()].sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0], 'ko')).map(([vendor, rows]) => {
+    rows = rows.slice().sort((a, b) => String(a.open_date || a.created_at).localeCompare(String(b.open_date || b.created_at)));
+    const cols = [];
+    rows.forEach(r => (ST.sheetItems[r.id] || []).forEach(i => { if (!cols.includes(i.name)) cols.push(i.name); }));
+    return { vendor, rows, cols };
+  });
+}
+// 한 줄의 칸들: [머리글 묶음, 머리글, 값, 숫자인지]. 대표에게만 보이는 칸은 대표일 때만 넣음
+function sheetCells(r, cols) {
+  const m = ST.money[r.id], k = m ? sCalc(m) : null, it = ST.sheetItems[r.id] || [];
+  const itemSum = (name) => { const hit = it.filter(i => i.name === name); return hit.length ? hit.reduce((a, i) => a + i.amount, 0) : null; };
+  const day = r.open_date ? r.open_date.slice(5).replace('-', '/') : '';
+  const c = [
+    ['판매정보', '확인', S_STATUS[r.status] || r.status], ['판매정보', '개통일', day], ['판매정보', '판매자', r.seller_name], ['판매정보', '고객명', r.customer_name],
+    ['판매정보', '연락처', fmtPhone(r.customer_phone)], ['판매정보', '유형', r.join_type], ['판매정보', '공시/선약', r.contract], ['판매정보', '유심', r.usim],
+    ['판매정보', '기종', r.model], ['판매정보', '일련번호', r.serial_no], ['판매정보', '요금제', r.plan]];
+  if (ST.owner) c.push(['정산', '실마진', k && k.real, 1], ['정산', '세금', k && k.tax, 1], ['정산', '마진', k && k.margin, 1]);
+  c.push(['정산', '받은현금', m && m.cash_in, 1], ['정산', '페이백', m && m.payback, 1], ['정산', '총리베', m && m.total_rebate, 1],
+    ['선납금', '총선납금', m && (m.extra_support + m.cash_paid), 1], ['선납금', '추가지원금', m && m.extra_support, 1], ['선납금', '현금완납', m && m.cash_paid, 1]);
+  if (ST.owner) c.push(['대리점정산', '실수령액', k && k.net, 1]);
+  c.push(['리베', '액면', m && m.base_rebate, 1]);
+  cols.forEach(n => c.push(['리베', n, m ? itemSum(n) : null, 1]));
+  c.push(['', '입금자', r.depositor], ['', '비고', r.memo]);
+  return c;
+}
+function renderSheet() {
+  const storeName = (S.stores.find(s => s.id === S.store) || {}).name || '';
+  const when = ST.q.trim() ? '찾은 결과' : (ST.month ? ST.month.slice(0, 4) + '년 ' + Number(ST.month.slice(5)) + '월' : '');
+  $('sSheetTitle').textContent = `${storeName} ${when} 정산서`;
+  $('sSheetCsv').classList.toggle('hidden', !ST.owner);
+  $('sSheetNote').textContent = ST.owner ? '줄을 누르면 그 건이 열립니다.' : '금액은 내가 쓴 건만 보입니다. 줄을 누르면 그 건이 열립니다.';
+  const groups = sheetGroups();
+  if (!groups.length) { $('sSheetBox').innerHTML = '<div class="empty">이 조건에 맞는 건이 없어요.</div>'; return; }
+  const cell = ([, , v, num]) => num ? `<td class="n${v < 0 ? ' neg' : ''}">${v == null || v === false ? '' : (v === 0 ? '' : won(v))}</td>` : `<td>${esc(v == null ? '' : v)}</td>`;
+  $('sSheetBox').innerHTML = groups.map(g => {
+    const first = sheetCells(g.rows[0], g.cols);
+    const spans = []; first.forEach(([grp]) => { const last = spans[spans.length - 1]; if (last && last[0] === grp) last[1]++; else spans.push([grp, 1]); });
+    const body = g.rows.map(r => `<tr data-case="${esc(r.id)}">${sheetCells(r, g.cols).map(cell).join('')}</tr>`).join('');
+    let foot = '';
+    if (ST.owner) {
+      const sums = first.map(() => 0);
+      g.rows.forEach(r => sheetCells(r, g.cols).forEach(([, , v, num], i) => { if (num && v) sums[i] += v; }));
+      foot = '<tfoot><tr>' + first.map(([, , , num], i) => i === 0 ? '<td>합계</td>' : num ? `<td class="n${sums[i] < 0 ? ' neg' : ''}">${sums[i] ? won(sums[i]) : ''}</td>` : '<td></td>').join('') + '</tr></tfoot>';
+    }
+    return `<table class="sheet"><caption>${esc(g.vendor)} · ${g.rows.length}건</caption>
+      <thead><tr>${spans.map(([grp, n]) => `<th class="g" colspan="${n}">${esc(grp)}</th>`).join('')}</tr>
+      <tr>${first.map(([, h]) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody>${foot}</table>`;
+  }).join('');
+}
+function sheetCsv() {
+  if (!ST.owner) return;
+  const q = (v) => { const t = v == null || v === false ? '' : String(v); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const lines = [];
+  sheetGroups().forEach(g => {
+    lines.push(q(g.vendor));
+    lines.push(sheetCells(g.rows[0], g.cols).map(([, h]) => q(h)).join(','));
+    g.rows.forEach(r => lines.push(sheetCells(r, g.cols).map(([, h, v]) => q(h === '연락처' && v ? "'" + v : v)).join(',')));
+    lines.push('');
+  });
+  const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = $('sSheetTitle').textContent.replace(/\s+/g, '_') + '.csv';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
 function initSettle() {
   if (!settleFlag()) return;
   $('settleBtn').classList.remove('hidden');
@@ -915,7 +1022,11 @@ function initSettle() {
   const now = new Date(); ST.month = now.getFullYear() + '-' + pad2(now.getMonth() + 1); $('sMonth').value = ST.month;
   $('settleBtn').addEventListener('click', () => { if (ST.on) leaveSettle(); else enterSettle(); });
   sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT' && ST.on) leaveSettle(true); });
-  $('stores').addEventListener('click', (e) => { if (ST.on && e.target.closest('[data-store]')) { sClose(); loadSettleMe().then(loadSettle); } });
+  $('stores').addEventListener('click', (e) => { if (ST.on && e.target.closest('[data-store]')) { sClose(); document.body.classList.remove('ssheet'); loadSettleMe().then(loadSettle); } });
+  $('sSheetBtn').addEventListener('click', openSheet);
+  $('sSheetBack').addEventListener('click', () => document.body.classList.remove('ssheet'));
+  $('sSheetCsv').addEventListener('click', sheetCsv);
+  $('sSheetBox').addEventListener('click', (e) => { const tr = e.target.closest('[data-case]'); if (tr) { document.body.classList.remove('ssheet'); openCase(tr.dataset.case); } });
   $('sNew').addEventListener('click', () => { if (sDiscardOk()) $('sFile').click(); });
   $('sFile').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) newCase(f); });
   $('sNewBlank').addEventListener('click', () => { if (sDiscardOk()) newCase(null); });
