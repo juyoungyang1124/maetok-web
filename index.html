@@ -631,7 +631,7 @@ if (desk && desk.onStatus) desk.onStatus((d) => {
 if (desk && desk.info) desk.info().then(i => { if (i && i.zoom && !store('maetok.cafeZoom')) { cafeZoom = i.zoom; showCafeZoom(); } });
 
 // ---------- 정산 (시험 중) ----------
-// 주소 끝에 ?settle=1 을 붙여 한 번 연 기기에서만 [정산] 단추가 보임. ?settle=0 으로 다시 숨김.
+// [정산] 단추는 대표 계정, 또는 주소 끝에 ?settle=1 을 붙여 한 번 연 기기에서만 보임. ?settle=0 으로 다시 숨김.
 // 금액(리베이트·추가지원금·현금완납·받은현금·페이백)은 서버가 대표와 그 건을 쓴 직원에게만 내려 줌.
 const ST = { on: false, me: null, owner: false, myName: '', rows: [], money: {}, sel: null, cur: null, items: [], q: '', month: '', vendors: [], photoUrl: null, dirty: false, busy: false };
 const S_STATUS = { uploaded: '작성 중', autofilled: '자동 입력됨', done: '작성 완료', confirmed: '대표 확인' };
@@ -1012,16 +1012,30 @@ function sheetCsv() {
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
+// 대표 계정은 시험 표시(?settle=1) 없이도 [정산] 단추가 보임 (PC 어플·태블릿 앱은 주소를 바꿀 수 없으므로)
+async function settleOwnerCheck() {
+  try {
+    const { data } = await sb.auth.getSession();
+    const uid = data && data.session ? data.session.user.id : null;
+    if (!uid) return;
+    const { data: mem } = await sb.from('members').select('user_id,role');
+    if ((mem || []).some(m => m.user_id === uid && m.role === 'owner')) $('settleBtn').classList.remove('hidden');
+  } catch (e) { console.warn('정산 단추 확인 실패', e); }
+}
 function initSettle() {
-  if (!settleFlag()) return;
-  $('settleBtn').classList.remove('hidden');
+  const flag = settleFlag();
+  if (flag) $('settleBtn').classList.remove('hidden');
   document.body.insertAdjacentHTML('beforeend',
     `<datalist id="dlCarriers">${S_CARRIERS.map(x => `<option value="${esc(x)}">`).join('')}</datalist>` +
     `<datalist id="dlPlans">${S_PLANS.map(x => `<option value="${esc(x)}">`).join('')}</datalist>` +
     `<datalist id="dlItems">${S_ITEMS.map(x => `<option value="${esc(x)}">`).join('')}</datalist><datalist id="dlVendors"></datalist>`);
   const now = new Date(); ST.month = now.getFullYear() + '-' + pad2(now.getMonth() + 1); $('sMonth').value = ST.month;
   $('settleBtn').addEventListener('click', () => { if (ST.on) leaveSettle(); else enterSettle(); });
-  sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT' && ST.on) leaveSettle(true); });
+  sb.auth.onAuthStateChange((ev) => {
+    if (ev === 'SIGNED_OUT') { if (ST.on) leaveSettle(true); if (!flag) $('settleBtn').classList.add('hidden'); }
+    else if (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION') setTimeout(settleOwnerCheck, 0); // 이 안에서 바로 서버를 부르면 멈출 수 있어 한 박자 늦춤
+  });
+  settleOwnerCheck();
   $('stores').addEventListener('click', (e) => { if (ST.on && e.target.closest('[data-store]')) { sClose(); document.body.classList.remove('ssheet'); loadSettleMe().then(loadSettle); } });
   $('sSheetBtn').addEventListener('click', openSheet);
   $('sSheetBack').addEventListener('click', () => document.body.classList.remove('ssheet'));
