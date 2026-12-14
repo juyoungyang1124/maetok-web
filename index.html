@@ -94,6 +94,60 @@ main{flex:1;display:flex;min-height:0}
 .cafeCard .tx b{display:block;font-size:15px}
 .cafeCard .tx span{display:block;color:var(--ink2);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
+/* 정산 (시험 중) */
+#settlePane{flex:1;display:flex;min-width:0;min-height:0}
+#sList{flex:0 1 440px;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.sbar{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);align-items:center}
+.sbar input[type=search]{flex:1;border:0;background:var(--bg);border-radius:10px;padding:10px 12px;font-size:15px;outline-color:var(--blue)}
+.sbar input[type=month]{border:1px solid #C9CDD3;border-radius:10px;padding:8px 10px;font-size:15px}
+#sSum{padding:8px 14px;font-size:13px;color:var(--ink2);border-bottom:1px solid var(--line);background:#FAFBFC}
+#sSum b{color:var(--ink)}
+#sRows{flex:1;overflow-y:auto}
+.srow{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #EEF0F2;padding:12px 14px;background:#fff}
+.srow.on{background:var(--blue-l);box-shadow:inset 4px 0 0 var(--blue)}
+.srow .l1{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.srow .l1 b{font-size:15px}
+.srow .l1 .d{margin-left:auto;font-size:12px;color:var(--mute);white-space:nowrap}
+.srow .l2{margin-top:4px;font-size:13px;color:var(--ink2);display:flex;gap:8px;flex-wrap:wrap}
+.srow .l2 .m{margin-left:auto;font-weight:700;color:var(--ink)}
+.st{font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.st.uploaded{background:#FFF3D6;color:#8A5A00}.st.autofilled{background:#E8EEFC;color:var(--blue-d)}
+.st.done{background:#E3F7E9;color:#127A3A}.st.confirmed{background:var(--ink);color:#fff}
+#sForm{flex:1;overflow-y:auto;min-width:0;padding:18px 20px 40px}
+#sForm h2{margin:0;font-size:19px}
+#sForm h3{margin:22px 0 8px;font-size:14px;color:var(--mute);border-bottom:1px solid var(--line);padding-bottom:6px}
+.shead{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#sBack{display:none;border:0;background:transparent;font-size:22px;width:44px;height:44px;margin-left:-12px}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px 12px}
+.fld{display:flex;flex-direction:column;gap:4px}
+.fld span{font-size:13px;color:var(--mute)}
+.fld input,.fld select,.fld textarea{border:1px solid #C9CDD3;border-radius:10px;padding:10px 12px;font-size:16px;background:#fff;width:100%}
+.fld input:disabled,.fld select:disabled,.fld textarea:disabled{background:var(--bg);color:var(--ink2)}
+.fld.wide{grid-column:1/-1}
+.fld.auto span::after{content:' · 자동 입력, 확인 필요';color:var(--blue-d);font-weight:700}
+.num{text-align:right}
+.irow{display:flex;gap:8px;margin-bottom:8px}
+.irow input{border:1px solid #C9CDD3;border-radius:10px;padding:10px 12px;font-size:16px}
+.irow .in{flex:1}.irow .ia{flex:0 1 150px;text-align:right}
+.irow button{flex:none;width:44px;border:1px solid #C9CDD3;background:#fff;border-radius:10px;font-size:18px}
+.total{display:flex;justify-content:space-between;align-items:center;background:var(--blue-l);border-radius:12px;padding:12px 14px;font-weight:700;margin-top:6px}
+.total b{font-size:19px;color:var(--blue-d)}
+.owner{background:#FFF8E6;border:1px solid #F1DFA8;border-radius:12px;padding:12px 14px;margin-top:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.owner div span{display:block;font-size:12px;color:var(--mute)}
+.owner div b{font-size:16px}
+.sact{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.sact .ghost{min-height:48px;padding:0 16px;font-size:15px}
+.danger{color:var(--red);border-color:#F5B5AE}
+.snote{font-size:13px;color:var(--mute);margin-top:8px}
+#sPhoto{max-width:100%;max-height:420px;border:1px solid var(--line);border-radius:10px;margin-top:8px;display:block}
+@media (max-width:760px){
+  #sList{flex:1;border-right:0}
+  #sForm{display:none;padding:12px 14px 40px}
+  body.sform #sList,body.sform header{display:none}
+  body.sform #sForm{display:block}
+  #sBack{display:block}
+}
+
 @media (max-width:760px){
   header{padding:0 12px}
   .tab{min-height:52px;padding:0 10px;font-size:16px}
@@ -135,6 +189,7 @@ main{flex:1;display:flex;min-height:0}
     </div>
     <div class="right">
       <span>안 읽은 문의 <span class="badge" id="total">0</span></span>
+      <button class="ghost hidden" id="settleBtn" type="button">정산</button>
       <button class="ghost" id="logout" type="button">로그아웃</button>
     </div>
   </header>
@@ -176,6 +231,22 @@ main{flex:1;display:flex;min-height:0}
           <a id="fbLink" href="https://talk.cafe.naver.com/channels" target="_blank" rel="noopener">새 창으로 카페 채팅 열기</a>
         </div>
       </div>
+    </section>
+    <section id="settlePane" class="hidden" aria-label="정산">
+      <div id="sList">
+        <div class="sbar">
+          <button class="primary" id="sNew" type="button">＋ 개통서류 올리기</button>
+          <input type="file" id="sFile" accept="image/*" class="hidden">
+          <button class="ghost" id="sNewBlank" type="button">사진 없이 쓰기</button>
+        </div>
+        <div class="sbar">
+          <input id="sMonth" type="month" aria-label="달 고르기">
+          <input id="sQ" type="search" placeholder="이름, 전화번호, 기종, 거래처, 판매자 찾기" aria-label="정산 건 찾기">
+        </div>
+        <div id="sSum"></div>
+        <div id="sRows"></div>
+      </div>
+      <div id="sForm"><div class="empty">왼쪽에서 건을 고르거나, 개통서류를 올려 새로 쓰세요.</div></div>
     </section>
   </main>
 </div>
@@ -535,6 +606,334 @@ if (desk && desk.onStatus) desk.onStatus((d) => {
   else cafeMsg('');
 });
 if (desk && desk.info) desk.info().then(i => { if (i && i.zoom && !store('maetok.cafeZoom')) { cafeZoom = i.zoom; showCafeZoom(); } });
+
+// ---------- 정산 (시험 중) ----------
+// 주소 끝에 ?settle=1 을 붙여 한 번 연 기기에서만 [정산] 단추가 보임. ?settle=0 으로 다시 숨김.
+// 금액(리베이트·추가지원금·현금완납·받은현금·페이백)은 서버가 대표와 그 건을 쓴 직원에게만 내려 줌.
+const ST = { on: false, me: null, owner: false, myName: '', rows: [], money: {}, sel: null, cur: null, items: [], q: '', month: '', vendors: [], photoUrl: null, dirty: false, busy: false };
+const S_STATUS = { uploaded: '작성 중', autofilled: '자동 입력됨', done: '작성 완료', confirmed: '대표 확인' };
+const S_CARRIERS = ['SK', 'KT', 'LG', '알뜰'];
+const S_PLANS = ['베스트109', '베스트89', '라이트79', '라이트69', '라이트59', '라이트55', '라이트49', '라이트45', '라이트39', 'T플랜 세이브', 'T플랜 시니어 세이브', 'ZEM플랜 베스트', 'ZEM플랜 스마트', '워치'];
+const S_ITEMS = ['올케어', '마이스마트콜', '우주', '보험', 'V컬러링', '교보', '필수팩', '그레이드', '별도구두', '스팟추가', '유통망추가', 'MNP추가', '제휴카드추가', '부가차감', '추지미적용 차감'];
+const won = (n) => (Number(n) || 0).toLocaleString('ko-KR');
+const toInt = (v) => { const n = parseInt(String(v ?? '').replace(/[^\d-]/g, ''), 10); return Number.isFinite(n) ? n : 0; };
+const pad2 = (n) => String(n).padStart(2, '0');
+const ymd = (d) => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+const nextYm = (m) => { const [y, mo] = m.split('-').map(Number); return mo === 12 ? (y + 1) + '-01' : y + '-' + pad2(mo + 1); };
+function newId() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+  const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+  return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+}
+function settleFlag() {
+  try {
+    const p = new URLSearchParams(location.search).get('settle');
+    if (p === '1') localStorage.setItem('maetok.settle', '1');
+    if (p === '0') localStorage.removeItem('maetok.settle');
+    return localStorage.getItem('maetok.settle') === '1';
+  } catch (e) { return false; }
+}
+function sCalc(m) {
+  const net = m.total_rebate - m.extra_support - m.cash_paid;
+  const margin = net + m.cash_in - m.payback;
+  const tax = Math.round(net * 0.1);
+  return { net, margin, tax, real: margin - tax };
+}
+const sCanMoney = (c) => ST.owner || c.created_by === ST.me;
+const sCanEdit = (c) => ST.owner || (c.created_by === ST.me && c.status !== 'confirmed');
+function sDiscardOk() {
+  if (ST.dirty && !confirm('저장하지 않은 내용이 있습니다. 버리고 나갈까요?')) return false;
+  ST.dirty = false; return true;
+}
+function sClose() {
+  if (ST.photoUrl) { URL.revokeObjectURL(ST.photoUrl); ST.photoUrl = null; }
+  ST.sel = null; ST.cur = null; ST.items = []; ST.dirty = false;
+  document.body.classList.remove('sform');
+  $('sForm').innerHTML = '<div class="empty">왼쪽에서 건을 고르거나, 개통서류를 올려 새로 쓰세요.</div>';
+}
+
+async function enterSettle() {
+  if (!S.store) { toast('볼 수 있는 매장이 없습니다.'); return; }
+  leaveCafe(); S.ch = 'all'; S.sel = null; document.body.classList.remove('chat'); render();
+  ST.on = true; $('settleBtn').textContent = '문의함';
+  ['channels', 'listPane', 'chatPane', 'cafePane'].forEach(id => $(id).classList.add('hidden'));
+  $('settlePane').classList.remove('hidden');
+  sClose();
+  await loadSettleMe();
+  await loadSettle();
+}
+function leaveSettle(force) {
+  if (!force && !sDiscardOk()) return;
+  sClose();
+  ST.on = false; $('settleBtn').textContent = '정산';
+  $('settlePane').classList.add('hidden');
+  ['channels', 'listPane', 'chatPane'].forEach(id => $(id).classList.remove('hidden'));
+  render();
+}
+async function loadSettleMe() {
+  const { data } = await sb.auth.getSession();
+  ST.me = data && data.session ? data.session.user.id : null;
+  const { data: mem } = await sb.from('members').select('user_id,store_id,role,display_name');
+  const mine = (mem || []).filter(m => m.user_id === ST.me);
+  ST.owner = mine.some(m => m.role === 'owner');
+  ST.myName = (mine.find(m => m.display_name) || {}).display_name || '';
+  const { data: v } = await sb.from('settle_vendors').select('name,sort,active').order('sort');
+  ST.vendors = (v || []).filter(x => x.active).map(x => x.name);
+  $('dlVendors').innerHTML = ST.vendors.map(n => `<option value="${esc(n)}">`).join('');
+}
+async function sMoneyFor(ids) {
+  const out = {};
+  if (!ids.length) return out;
+  const { data, error } = await sb.rpc('settle_money', { p_ids: ids });
+  if (error) console.warn('금액 불러오기 실패', error.message);
+  (data || []).forEach(x => { out[x.case_id] = x; });
+  return out;
+}
+async function loadSettle() {
+  const seq = loadSettle.seq = (loadSettle.seq || 0) + 1;
+  let qy = sb.from('settle_cases_v').select('*').eq('store_id', S.store).order('created_at', { ascending: false }).limit(500);
+  const t = ST.q.replace(/[,.:()%*\\"']/g, ' ').replace(/\s+/g, ' ').trim();
+  if (t) {
+    const parts = ['customer_name', 'model', 'vendor', 'seller_name', 'plan'].map(f => `${f}.ilike.*${t}*`);
+    const d = t.replace(/\D/g, '');
+    if (d.length >= 3) parts.push(`customer_phone.ilike.*${d}*`);
+    qy = qy.or(parts.join(','));
+  } else if (ST.month) {
+    const a = ST.month + '-01', b = nextYm(ST.month) + '-01';
+    qy = qy.or(`and(open_date.gte.${a},open_date.lt.${b}),and(open_date.is.null,created_at.gte.${a},created_at.lt.${b})`);
+  }
+  const { data, error } = await qy;
+  if (seq !== loadSettle.seq) return;
+  if (error) { toast('정산 목록을 불러오지 못했습니다.'); console.warn(error.message); }
+  const rows = error ? [] : (data || []);
+  const money = await sMoneyFor(rows.map(r => r.id));
+  if (seq !== loadSettle.seq) return;
+  ST.rows = rows; ST.money = money;
+  renderSettleList();
+}
+function renderSettleList() {
+  const rows = ST.rows;
+  let sum = `<b>${rows.length}건</b>` + (ST.q.trim() ? ' · 찾은 결과(전체 기간)' : '');
+  if (ST.owner) {
+    let tr = 0, rm = 0;
+    rows.forEach(r => { const m = ST.money[r.id]; if (m) { tr += m.total_rebate; rm += sCalc(m).real; } });
+    sum += ` · 총리베 <b>${won(tr)}</b> · 실마진 <b>${won(rm)}</b>`;
+  }
+  $('sSum').innerHTML = sum;
+  if (!rows.length) { $('sRows').innerHTML = `<div class="empty">${ST.q.trim() ? '찾는 건이 없어요.' : '이 달에 쓴 건이 없어요.'}</div>`; return; }
+  $('sRows').innerHTML = rows.map(r => {
+    const m = ST.money[r.id];
+    const day = r.open_date || ymd(new Date(r.created_at));
+    const info = [r.model, r.plan, r.vendor, r.seller_name].filter(Boolean).map(esc).join(' · ');
+    const amt = m ? `<span class="m">${won(m.total_rebate)}${ST.owner ? ' / 실마진 ' + won(sCalc(m).real) : ''}</span>` : '';
+    return `<button type="button" class="srow${r.id === ST.sel ? ' on' : ''}" data-case="${esc(r.id)}">
+      <div class="l1"><span class="st ${esc(r.status)}">${esc(S_STATUS[r.status] || r.status)}</span><b>${esc(r.customer_name || '(이름 없음)')}</b><span>${esc(fmtPhone(r.customer_phone))}</span><span class="d">${esc(day.slice(5).replace('-', '/'))}</span></div>
+      <div class="l2"><span>${info}</span>${amt}</div></button>`;
+  }).join('');
+}
+
+async function openCase(id) {
+  const { data, error } = await sb.from('settle_cases_v').select('*').eq('id', id).limit(1);
+  const row = !error && data && data[0];
+  if (!row) { toast('이 건을 열 수 없습니다.'); return; }
+  const c = { ...row };
+  ST.items = [];
+  if (sCanMoney(c)) {
+    const m = (await sMoneyFor([id]))[id] || {};
+    ['base_rebate', 'extra_support', 'cash_paid', 'cash_in', 'payback'].forEach(k => { c[k] = m[k] || 0; });
+    const { data: it } = await sb.from('settle_items').select('name,amount,sort').eq('case_id', id).order('sort');
+    ST.items = it || [];
+  }
+  if (ST.photoUrl && ST.sel !== id) { URL.revokeObjectURL(ST.photoUrl); ST.photoUrl = null; }
+  ST.sel = id; ST.cur = c; ST.dirty = false;
+  renderSettleList(); renderSettleForm();
+  document.body.classList.add('sform');
+}
+function newCase(file) {
+  if (ST.photoUrl) URL.revokeObjectURL(ST.photoUrl);
+  ST.photoUrl = file ? URL.createObjectURL(file) : null;
+  ST.sel = null; ST.items = []; ST.dirty = !!file;
+  ST.cur = { _new: true, id: null, store_id: S.store, status: 'uploaded', created_by: ST.me, seller_name: ST.myName, open_date: ymd(new Date()), channel: 'store', auto_fields: {},
+             base_rebate: 0, extra_support: 0, cash_paid: 0, cash_in: 0, payback: 0 };
+  renderSettleList(); renderSettleForm();
+  document.body.classList.add('sform');
+}
+function sField(c, key, label, o) {
+  o = o || {};
+  const dis = o.disabled ? ' disabled' : '';
+  const auto = c.auto_fields && c.auto_fields[key] ? ' auto' : '';
+  const v = c[key] == null ? '' : c[key];
+  let input;
+  if (o.options) {
+    input = `<select data-f="${key}"${dis}>` + o.options.map(([val, txt]) => `<option value="${esc(val)}"${String(v) === String(val) ? ' selected' : ''}>${esc(txt)}</option>`).join('') + '</select>';
+  } else if (o.area) {
+    input = `<textarea data-f="${key}" rows="2"${dis}>${esc(v)}</textarea>`;
+  } else if (o.money) {
+    input = `<input data-f="${key}" class="num" type="text" inputmode="numeric" value="${v ? esc(won(v)) : ''}" placeholder="0"${dis}>`;
+  } else {
+    input = `<input data-f="${key}" type="${o.type || 'text'}" value="${esc(v)}"${o.list ? ` list="${o.list}"` : ''}${o.mode ? ` inputmode="${o.mode}"` : ''}${dis}>`;
+  }
+  return `<label class="fld${o.wide ? ' wide' : ''}${auto}"><span>${esc(label)}</span>${input}</label>`;
+}
+function sItemRow(i, dis) {
+  return `<div class="irow"><input class="in" type="text" list="dlItems" placeholder="항목 이름 (예: 올케어)" value="${esc(i ? i.name : '')}"${dis}>
+    <input class="ia num" type="text" inputmode="numeric" placeholder="금액 (차감은 -)" value="${i && i.amount ? esc(won(i.amount)) : ''}"${dis}>
+    <button type="button" data-item-del="1" aria-label="이 항목 지우기"${dis}>✕</button></div>`;
+}
+function renderSettleForm() {
+  const c = ST.cur; if (!c) return;
+  const edit = c._new || sCanEdit(c), money = c._new || sCanMoney(c);
+  const D = { disabled: !edit };
+  const storeName = (S.stores.find(s => s.id === c.store_id) || {}).name || '';
+  const sel = (arr) => [['', '고르세요'], ...arr.map(x => Array.isArray(x) ? x : [x, x])];
+  const bundled = c.bundled == null ? '' : (c.bundled ? 'y' : 'n');
+  let h = `<div class="shead"><button id="sBack" type="button" aria-label="목록으로">‹</button>
+    <h2>${c._new ? '새 개통 건' : esc(c.customer_name || '(이름 없음)')}</h2>
+    <span class="st ${esc(c.status)}">${esc(S_STATUS[c.status] || c.status)}</span><span class="chip store-chip">${esc(storeName)}</span></div>`;
+  if (ST.photoUrl) h += `<img id="sPhoto" src="${ST.photoUrl}" alt="올린 개통서류 사진"><div class="snote">사진은 지금 이 화면에서만 보입니다. 사진 보관(미니PC)은 아직 연결 전이라, 화면을 닫으면 사진은 남지 않습니다.</div>`;
+  h += `<h3>기본사항</h3><div class="sgrid">` +
+    sField(c, 'open_date', '개통일', { ...D, type: 'date' }) +
+    sField(c, 'customer_name', '고객명', D) +
+    sField(c, 'carrier', '통신사', { ...D, list: 'dlCarriers' }) +
+    sField(c, 'join_type', '가입 유형', { ...D, options: sel(['신규', '번호이동', '기기변경']) }) +
+    sField(c, 'contract', '공시/선약', { ...D, options: sel(['공시', '선약12', '선약24']) }) +
+    sField(c, 'model', '기종', D) +
+    sField(c, 'plan', '요금제', { ...D, list: 'dlPlans' }) + `</div>`;
+  h += `<h3>건 정보</h3><div class="sgrid">` +
+    sField({ ...c, customer_phone: fmtPhone(c.customer_phone) }, 'customer_phone', '연락처', { ...D, type: 'tel', mode: 'tel' }) +
+    sField(c, 'vendor', '거래처', { ...D, list: 'dlVendors' }) +
+    sField(c, 'serial_no', '일련번호', D) +
+    sField(c, 'usim', '유심', { ...D, options: sel(['비구매', '유심후납']) }) +
+    sField(c, 'channel', '판매 경로', { ...D, options: sel([['store', '매장'], ['online', '온라인']]) }) +
+    sField(c, 'recv_date', '접수일 (온라인)', { ...D, type: 'date' }) +
+    sField(c, 'prev_carrier', '이전 통신사 (번호이동)', D) +
+    sField({ bundled }, 'bundled', '결합', { ...D, options: sel([['y', '결합'], ['n', '미결합']]) }) +
+    sField(c, 'seller_name', '판매자', { disabled: !edit || !ST.owner }) + `</div>`;
+  if (money) {
+    const dis = edit ? '' : ' disabled';
+    h += `<h3>리베이트</h3><div class="sgrid">` + sField(c, 'base_rebate', '기본 리베이트', { ...D, money: true }) + `</div>
+      <div class="snote" style="margin:10px 0 6px">부가 항목 (차감은 금액 앞에 - 를 붙이세요)</div>
+      <div id="sItems">${ST.items.map(i => sItemRow(i, dis)).join('')}</div>
+      ${edit ? '<button class="ghost" id="sItemAdd" type="button">＋ 부가 항목 추가</button>' : ''}
+      <div class="total"><span>총리베 (기본 리베이트 + 부가 항목)</span><b id="sTotal">0</b></div>`;
+    h += `<h3>그 밖의 돈</h3><div class="sgrid">` +
+      sField(c, 'extra_support', '추가지원금', { ...D, money: true }) +
+      sField(c, 'cash_paid', '현금완납', { ...D, money: true }) +
+      sField(c, 'cash_in', '받은현금', { ...D, money: true }) +
+      sField(c, 'cash_in_where', '받은 곳', D) +
+      sField(c, 'depositor', '입금자', D) +
+      sField(c, 'payback', '페이백', { ...D, money: true }) +
+      sField(c, 'payback_where', '페이백 준 곳', D) + `</div>`;
+    if (ST.owner) h += `<div class="owner" id="sOwner"></div>`;
+  } else {
+    h += `<div class="snote" style="margin-top:18px">금액은 이 건을 쓴 직원과 대표만 볼 수 있습니다.</div>`;
+  }
+  h += `<h3>메모</h3><div class="sgrid">` + sField(c, 'memo', '메모', { ...D, area: true, wide: true }) + `</div>`;
+  h += '<div class="sact">';
+  if (edit) {
+    h += `<button class="ghost" type="button" data-save="">임시 저장</button>`;
+    if (c.status !== 'confirmed') h += `<button class="primary" type="button" data-save="done">작성 완료</button>`;
+    if (ST.owner && !c._new) {
+      h += c.status === 'confirmed' ? `<button class="ghost" type="button" data-save="done">확인 취소</button>` : `<button class="ghost" type="button" data-save="confirmed">대표 확인</button>`;
+      h += `<button class="ghost danger" type="button" id="sDelete">지우기</button>`;
+    }
+  }
+  h += '</div>';
+  if (!edit) h += `<div class="snote">${c.status === 'confirmed' && c.created_by === ST.me ? '대표가 확인한 건이라 더 고칠 수 없습니다.' : '다른 직원이 쓴 건이라 볼 수만 있습니다.'}</div>`;
+  $('sForm').innerHTML = h;
+  $('sForm').scrollTop = 0;
+  sRecalc();
+}
+function sCollect() {
+  const o = {};
+  $('sForm').querySelectorAll('[data-f]').forEach(el => { o[el.dataset.f] = el.value; });
+  const items = [...$('sForm').querySelectorAll('.irow')].map(r => ({ name: r.querySelector('.in').value.trim(), amount: toInt(r.querySelector('.ia').value) })).filter(i => i.name || i.amount);
+  return { o, items };
+}
+function sRecalc() {
+  const el = $('sTotal'); if (!el) return;
+  const { o, items } = sCollect();
+  const m = { total_rebate: toInt(o.base_rebate) + items.reduce((a, i) => a + i.amount, 0), extra_support: toInt(o.extra_support), cash_paid: toInt(o.cash_paid), cash_in: toInt(o.cash_in), payback: toInt(o.payback) };
+  el.textContent = won(m.total_rebate);
+  const box = $('sOwner');
+  if (box) { const k = sCalc(m); box.innerHTML = `<div><span>실수령액</span><b>${won(k.net)}</b></div><div><span>마진</span><b>${won(k.margin)}</b></div><div><span>세금</span><b>${won(k.tax)}</b></div><div><span>실마진</span><b>${won(k.real)}</b></div>`; }
+}
+async function saveCase(nextStatus) {
+  const c = ST.cur; if (!c || ST.busy) return;
+  const { o, items } = sCollect();
+  const money = c._new || sCanMoney(c);
+  if (money && items.some(i => !i.name)) { toast('부가 항목 이름을 적어 주세요.'); return; }
+  const txt = (k) => { const v = String(o[k] ?? '').trim(); return v === '' ? null : v; };
+  const phone = String(o.customer_phone || '').replace(/\D/g, '');
+  const rec = { open_date: txt('open_date'), customer_name: txt('customer_name'), carrier: txt('carrier'), join_type: txt('join_type'), contract: txt('contract'),
+    model: txt('model'), plan: txt('plan'), customer_phone: phone || null, vendor: txt('vendor'), serial_no: txt('serial_no'), usim: txt('usim'),
+    channel: txt('channel'), recv_date: txt('recv_date'), prev_carrier: txt('prev_carrier'), bundled: o.bundled === 'y' ? true : o.bundled === 'n' ? false : null,
+    seller_name: txt('seller_name'), memo: txt('memo') };
+  if (money) Object.assign(rec, { base_rebate: toInt(o.base_rebate), extra_support: toInt(o.extra_support), cash_paid: toInt(o.cash_paid), cash_in: toInt(o.cash_in), payback: toInt(o.payback),
+    cash_in_where: txt('cash_in_where'), depositor: txt('depositor'), payback_where: txt('payback_where') });
+  if (nextStatus) rec.status = nextStatus;
+  ST.busy = true;
+  $('sForm').querySelectorAll('.sact button').forEach(b => { b.disabled = true; });
+  let id = c.id, err = null;
+  try {
+    if (c._new) { id = newId(); rec.id = id; rec.store_id = c.store_id; ({ error: err } = await sb.from('settle_cases').insert(rec)); }
+    else ({ error: err } = await sb.from('settle_cases').update(rec).eq('id', id));
+    if (!err && money) {
+      ({ error: err } = await sb.from('settle_items').delete().eq('case_id', id));
+      if (!err && items.length) ({ error: err } = await sb.from('settle_items').insert(items.map((i, n) => ({ case_id: id, name: i.name, amount: i.amount, sort: n }))));
+    }
+  } catch (e) { err = e; }
+  ST.busy = false;
+  if (err) {
+    console.warn('정산 저장 실패', err.message || err);
+    toast('저장하지 못했습니다. 다시 눌러 주세요.');
+    $('sForm').querySelectorAll('.sact button').forEach(b => { b.disabled = false; });
+    if (c._new && id) { c._new = false; c.id = id; c._retry = true; } // 건은 만들어졌을 수 있으니 다음엔 고치기로 저장
+    return;
+  }
+  ST.dirty = false;
+  toast(nextStatus === 'done' ? '작성 완료로 저장했습니다.' : nextStatus === 'confirmed' ? '확인 표시를 했습니다.' : '저장했습니다.');
+  await loadSettle();
+  await openCase(id);
+}
+async function deleteCase() {
+  const c = ST.cur; if (!c || c._new || !ST.owner) return;
+  if (!confirm('이 건을 지울까요? 지우면 되돌릴 수 없습니다.')) return;
+  const { error } = await sb.from('settle_cases').delete().eq('id', c.id);
+  if (error) { toast('지우지 못했습니다.'); return; }
+  toast('지웠습니다.'); sClose(); loadSettle();
+}
+
+function initSettle() {
+  if (!settleFlag()) return;
+  $('settleBtn').classList.remove('hidden');
+  document.body.insertAdjacentHTML('beforeend',
+    `<datalist id="dlCarriers">${S_CARRIERS.map(x => `<option value="${esc(x)}">`).join('')}</datalist>` +
+    `<datalist id="dlPlans">${S_PLANS.map(x => `<option value="${esc(x)}">`).join('')}</datalist>` +
+    `<datalist id="dlItems">${S_ITEMS.map(x => `<option value="${esc(x)}">`).join('')}</datalist><datalist id="dlVendors"></datalist>`);
+  const now = new Date(); ST.month = now.getFullYear() + '-' + pad2(now.getMonth() + 1); $('sMonth').value = ST.month;
+  $('settleBtn').addEventListener('click', () => { if (ST.on) leaveSettle(); else enterSettle(); });
+  sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT' && ST.on) leaveSettle(true); });
+  $('stores').addEventListener('click', (e) => { if (ST.on && e.target.closest('[data-store]')) { sClose(); loadSettleMe().then(loadSettle); } });
+  $('sNew').addEventListener('click', () => { if (sDiscardOk()) $('sFile').click(); });
+  $('sFile').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) newCase(f); });
+  $('sNewBlank').addEventListener('click', () => { if (sDiscardOk()) newCase(null); });
+  $('sMonth').addEventListener('change', (e) => { ST.month = e.target.value; loadSettle(); });
+  let qt = null;
+  $('sQ').addEventListener('input', (e) => { ST.q = e.target.value; clearTimeout(qt); qt = setTimeout(loadSettle, 300); });
+  $('sRows').addEventListener('click', (e) => { const b = e.target.closest('[data-case]'); if (b && sDiscardOk()) openCase(b.dataset.case); });
+  $('sForm').addEventListener('input', (e) => { ST.dirty = true; if (e.target.closest('.num, .irow')) sRecalc(); });
+  $('sForm').addEventListener('change', (e) => { const el = e.target; if (el.classList && el.classList.contains('num')) { const n = toInt(el.value); el.value = n ? won(n) : ''; } });
+  $('sForm').addEventListener('click', (e) => {
+    if (e.target.closest('#sBack')) { document.body.classList.remove('sform'); return; }
+    if (e.target.closest('#sItemAdd')) { $('sItems').insertAdjacentHTML('beforeend', sItemRow(null, '')); const rows = $('sItems').querySelectorAll('.irow .in'); rows[rows.length - 1].focus(); return; }
+    const del = e.target.closest('[data-item-del]'); if (del) { del.closest('.irow').remove(); ST.dirty = true; sRecalc(); return; }
+    const sv = e.target.closest('[data-save]'); if (sv) { saveCase(sv.dataset.save || null); return; }
+    if (e.target.closest('#sDelete')) deleteCase();
+  });
+}
+try { initSettle(); } catch (e) { console.warn('정산 메뉴를 준비하지 못했습니다', e); }
 
 boot();
 }
