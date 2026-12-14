@@ -257,7 +257,7 @@ body.ssheet #sSheet{display:flex}
           <button class="ghost" id="sNewBlank" type="button">사진 없이 쓰기</button>
         </div>
         <div class="sbar">
-          <input id="sMonth" type="month" aria-label="달 고르기">
+          <input id="sMonth" type="month" aria-label="정산월 고르기" title="정산월">
           <input id="sQ" type="search" placeholder="이름, 전화번호, 기종, 거래처, 판매자 찾기" aria-label="정산 건 찾기">
           <button class="ghost" id="sSheetBtn" type="button">정산서 보기</button>
         </div>
@@ -642,7 +642,6 @@ const won = (n) => (Number(n) || 0).toLocaleString('ko-KR');
 const toInt = (v) => { const n = parseInt(String(v ?? '').replace(/[^\d-]/g, ''), 10); return Number.isFinite(n) ? n : 0; };
 const pad2 = (n) => String(n).padStart(2, '0');
 const ymd = (d) => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
-const nextYm = (m) => { const [y, mo] = m.split('-').map(Number); return mo === 12 ? (y + 1) + '-01' : y + '-' + pad2(mo + 1); };
 function newId() {
   if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
   const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
@@ -723,8 +722,7 @@ async function loadSettle() {
     if (d.length >= 3) parts.push(`customer_phone.ilike.*${d}*`);
     qy = qy.or(parts.join(','));
   } else if (ST.month) {
-    const a = ST.month + '-01', b = nextYm(ST.month) + '-01';
-    qy = qy.or(`and(open_date.gte.${a},open_date.lt.${b}),and(open_date.is.null,created_at.gte.${a},created_at.lt.${b})`);
+    qy = qy.eq('settle_month', ST.month); // 정산월 기준 (이월 건은 개통일이 지난달이어도 정산월에 나옴)
   }
   const { data, error } = await qy;
   if (seq !== loadSettle.seq) return;
@@ -744,14 +742,14 @@ function renderSettleList() {
     sum += ` · 총리베 <b>${won(tr)}</b> · 실마진 <b>${won(rm)}</b>`;
   }
   $('sSum').innerHTML = sum;
-  if (!rows.length) { $('sRows').innerHTML = `<div class="empty">${ST.q.trim() ? '찾는 건이 없어요.' : '이 달에 쓴 건이 없어요.'}</div>`; return; }
+  if (!rows.length) { $('sRows').innerHTML = `<div class="empty">${ST.q.trim() ? '찾는 건이 없어요.' : '이 정산월에 들어간 건이 없어요.'}</div>`; return; }
   $('sRows').innerHTML = rows.map(r => {
     const m = ST.money[r.id];
     const day = r.open_date || ymd(new Date(r.created_at));
     const info = [r.model, r.plan, r.vendor, r.seller_name].filter(Boolean).map(esc).join(' · ');
     const amt = m ? `<span class="m">${won(m.total_rebate)}${ST.owner ? ' / 실마진 ' + won(sCalc(m).real) : ''}</span>` : '';
     return `<button type="button" class="srow${r.id === ST.sel ? ' on' : ''}" data-case="${esc(r.id)}">
-      <div class="l1"><span class="st ${esc(r.status)}">${esc(S_STATUS[r.status] || r.status)}</span><b>${esc(r.customer_name || '(이름 없음)')}</b><span>${esc(fmtPhone(r.customer_phone))}</span><span class="d">${esc(day.slice(5).replace('-', '/'))}</span></div>
+      <div class="l1"><span class="st ${esc(r.status)}">${esc(S_STATUS[r.status] || r.status)}</span><b>${esc(r.customer_name || '(이름 없음)')}</b><span>${esc(fmtPhone(r.customer_phone))}</span><span class="d">${esc(day.slice(5).replace('-', '/'))}${r.settle_month && r.open_date && r.open_date.slice(0, 7) !== r.settle_month ? ' · 이월' : ''}</span></div>
       <div class="l2"><span>${info}</span>${amt}</div></button>`;
   }).join('');
 }
@@ -777,7 +775,7 @@ function newCase(file) {
   if (ST.photoUrl) URL.revokeObjectURL(ST.photoUrl);
   ST.photoUrl = file ? URL.createObjectURL(file) : null;
   ST.sel = null; ST.items = []; ST.dirty = !!file;
-  ST.cur = { _new: true, id: null, store_id: S.store, status: 'uploaded', created_by: ST.me, seller_name: ST.myName, open_date: ymd(new Date()), channel: 'store', auto_fields: {},
+  ST.cur = { _new: true, id: null, store_id: S.store, status: 'uploaded', created_by: ST.me, seller_name: ST.myName, open_date: ymd(new Date()), settle_month: ST.month || ymd(new Date()).slice(0, 7), channel: 'store', auto_fields: {},
              base_rebate: 0, extra_support: 0, cash_paid: 0, cash_in: 0, payback: 0 };
   renderSettleList(); renderSettleForm();
   document.body.classList.add('sform');
@@ -789,6 +787,7 @@ function sField(c, key, label, o) {
   const v = c[key] == null ? '' : c[key];
   let input;
   if (o.options) {
+    if (v !== '' && !o.options.some(([val]) => String(val) === String(v))) o.options = [...o.options, [v, v]]; // 목록에 없는 옛 값도 그대로 보여 줌
     input = `<select data-f="${key}"${dis}>` + o.options.map(([val, txt]) => `<option value="${esc(val)}"${String(v) === String(val) ? ' selected' : ''}>${esc(txt)}</option>`).join('') + '</select>';
   } else if (o.area) {
     input = `<textarea data-f="${key}" rows="2"${dis}>${esc(v)}</textarea>`;
@@ -816,6 +815,7 @@ function renderSettleForm() {
     <span class="st ${esc(c.status)}">${esc(S_STATUS[c.status] || c.status)}</span><span class="chip store-chip">${esc(storeName)}</span></div>`;
   if (ST.photoUrl) h += `<img id="sPhoto" src="${ST.photoUrl}" alt="올린 개통서류 사진"><div class="snote">사진은 지금 이 화면에서만 보입니다. 사진 보관(미니PC)은 아직 연결 전이라, 화면을 닫으면 사진은 남지 않습니다.</div>`;
   h += `<h3>기본사항</h3><div class="sgrid">` +
+    sField(c, 'settle_month', '정산월', { ...D, type: 'month' }) +
     sField(c, 'open_date', '개통일', { ...D, type: 'date' }) +
     sField(c, 'customer_name', '고객명', D) +
     sField(c, 'carrier', '통신사', { ...D, list: 'dlCarriers' }) +
@@ -832,7 +832,7 @@ function renderSettleForm() {
     sField(c, 'recv_date', '접수일 (온라인)', { ...D, type: 'date' }) +
     sField(c, 'prev_carrier', '이전 통신사 (번호이동)', D) +
     sField({ bundled }, 'bundled', '결합', { ...D, options: sel([['y', '결합'], ['n', '미결합']]) }) +
-    sField(c, 'seller_name', '판매자', { disabled: !edit || !ST.owner }) + `</div>`;
+    sField(c, 'seller_name', '판매자 (작성자)', { disabled: !edit || !ST.owner }) + `</div>`;
   if (money) {
     const dis = edit ? '' : ' disabled';
     h += `<h3>리베이트</h3><div class="sgrid">` + sField(c, 'base_rebate', '액면 (기본 리베이트)', { ...D, money: true }) + `</div>
@@ -889,7 +889,7 @@ async function saveCase(nextStatus) {
   if (money && items.some(i => !i.name)) { toast('부가 항목 이름을 적어 주세요.'); return; }
   const txt = (k) => { const v = String(o[k] ?? '').trim(); return v === '' ? null : v; };
   const phone = String(o.customer_phone || '').replace(/\D/g, '');
-  const rec = { open_date: txt('open_date'), customer_name: txt('customer_name'), carrier: txt('carrier'), join_type: txt('join_type'), contract: txt('contract'),
+  const rec = { settle_month: /^\d{4}-\d{2}$/.test(o.settle_month || '') ? o.settle_month : null, open_date: txt('open_date'), customer_name: txt('customer_name'), carrier: txt('carrier'), join_type: txt('join_type'), contract: txt('contract'),
     model: txt('model'), plan: txt('plan'), customer_phone: phone || null, vendor: txt('vendor'), serial_no: txt('serial_no'), usim: txt('usim'),
     channel: txt('channel'), recv_date: txt('recv_date'), prev_carrier: txt('prev_carrier'), bundled: o.bundled === 'y' ? true : o.bundled === 'n' ? false : null,
     seller_name: txt('seller_name'), memo: txt('memo') };
@@ -974,7 +974,7 @@ function sheetCells(r, cols) {
 }
 function renderSheet() {
   const storeName = (S.stores.find(s => s.id === S.store) || {}).name || '';
-  const when = ST.q.trim() ? '찾은 결과' : (ST.month ? ST.month.slice(0, 4) + '년 ' + Number(ST.month.slice(5)) + '월' : '');
+  const when = ST.q.trim() ? '찾은 결과' : (ST.month ? ST.month.slice(0, 4) + '년 ' + Number(ST.month.slice(5)) + '월' : '전체');
   $('sSheetTitle').textContent = `${storeName} ${when} 정산서`;
   $('sSheetCsv').classList.toggle('hidden', !ST.owner);
   $('sSheetNote').textContent = ST.owner ? '줄을 누르면 그 건이 열립니다.' : '금액은 내가 쓴 건만 보입니다. 줄을 누르면 그 건이 열립니다.';
