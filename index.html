@@ -714,7 +714,7 @@ async function sMoneyFor(ids) {
 }
 async function loadSettle() {
   const seq = loadSettle.seq = (loadSettle.seq || 0) + 1;
-  let qy = sb.from('settle_cases_v').select('*').eq('store_id', S.store).order('created_at', { ascending: false }).limit(500);
+  let qy = sb.from('settle_cases_v').select('*').eq('store_id', S.store).order('created_at', { ascending: false }).limit(1000);
   const t = ST.q.replace(/[,.:()%*\\"']/g, ' ').replace(/\s+/g, ' ').trim();
   if (t) {
     const parts = ['customer_name', 'model', 'vendor', 'seller_name', 'plan'].map(f => `${f}.ilike.*${t}*`);
@@ -735,7 +735,7 @@ async function loadSettle() {
 }
 function renderSettleList() {
   const rows = ST.rows;
-  let sum = `<b>${rows.length}건</b>` + (ST.q.trim() ? ' · 찾은 결과(전체 기간)' : '');
+  let sum = `<b>${rows.length}건</b>` + (rows.length >= 1000 ? ' (1,000건까지만 표시)' : '') + (ST.q.trim() ? ' · 찾은 결과(전체 기간)' : '');
   if (ST.owner) {
     let tr = 0, rm = 0;
     rows.forEach(r => { const m = ST.money[r.id]; if (m) { tr += m.total_rebate; rm += sCalc(m).real; } });
