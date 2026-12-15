@@ -162,6 +162,30 @@ body.ssheet #sSheet{display:flex}
 .sheet tbody tr{cursor:pointer}
 .sheet tbody tr:hover td{background:var(--blue-l)}
 .sheet tfoot td{background:#FAFBFC;font-weight:700}
+/* 서류조회 */
+#docPane{flex:1;display:flex;min-width:0;min-height:0}
+#dList{flex:0 1 440px;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#dSum{padding:8px 14px;font-size:13px;color:var(--ink2);border-bottom:1px solid var(--line);background:#FAFBFC}
+#dRows{flex:1;overflow-y:auto}
+#dView{flex:1;overflow-y:auto;min-width:0;padding:18px 20px 40px}
+#dView h2{margin:0;font-size:19px}
+#dBack{display:none;border:0;background:transparent;font-size:22px;width:44px;height:44px;margin-left:-12px}
+.dinfo{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 14px;margin:12px 0 4px}
+.dinfo div span{display:block;font-size:12px;color:var(--mute)}
+.dinfo div b{font-size:15px;font-weight:600;word-break:break-all}
+.dzoom{display:flex;gap:8px;align-items:center;margin-top:12px}
+#dPhotoWrap{overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:8px;background:#fff;max-height:80vh}
+#dPhoto{display:block;width:100%}
+#dPhoto.z2{width:200%;max-width:none}
+#dPhoto.z3{width:300%;max-width:none}
+.nophoto{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:2px 7px;white-space:nowrap}
+@media (max-width:760px){
+  #dList{flex:1;border-right:0}
+  #dView{display:none;padding:12px 14px 40px}
+  body.dview #dList,body.dview header{display:none}
+  body.dview #dView{display:block}
+  #dBack{display:block}
+}
 @media (max-width:760px){
   #sList{flex:1;border-right:0}
   #sForm{display:none;padding:12px 14px 40px}
@@ -211,6 +235,7 @@ body.ssheet #sSheet{display:flex}
     </div>
     <div class="right">
       <span>안 읽은 문의 <span class="badge" id="total">0</span></span>
+      <button class="ghost hidden" id="docBtn" type="button">서류조회</button>
       <button class="ghost hidden" id="settleBtn" type="button">정산</button>
       <button class="ghost" id="logout" type="button">로그아웃</button>
     </div>
@@ -275,6 +300,17 @@ body.ssheet #sSheet{display:flex}
           <button class="ghost hidden" id="sSheetCsv" type="button">엑셀용 파일로 받기</button><span class="snote" id="sSheetNote"></span></div>
         <div id="sSheetBox"></div>
       </div>
+    </section>
+    <section id="docPane" class="hidden" aria-label="서류조회">
+      <div id="dList">
+        <div class="sbar">
+          <input id="dQ" type="search" placeholder="고객 이름, 전화번호, 기종, 일련번호 찾기" aria-label="개통서류 찾기">
+          <input id="dMonth" type="month" aria-label="정산월로 좁히기" title="정산월로 좁히기">
+        </div>
+        <div id="dSum"></div>
+        <div id="dRows"></div>
+      </div>
+      <div id="dView"><div class="empty">이름이나 전화번호로 찾아서 건을 누르면 그때의 개통서류가 보입니다.</div></div>
     </section>
   </main>
 </div>
@@ -684,6 +720,7 @@ function sClose() {
 
 async function enterSettle() {
   if (!S.store) { toast('볼 수 있는 매장이 없습니다.'); return; }
+  leaveDocs();
   leaveCafe(); S.ch = 'all'; S.sel = null; document.body.classList.remove('chat'); render();
   ST.on = true; $('settleBtn').textContent = '문의함';
   ['channels', 'listPane', 'chatPane', 'cafePane'].forEach(id => $(id).classList.add('hidden'));
@@ -1137,6 +1174,129 @@ async function settleOwnerCheck() {
     if ((mem || []).some(m => m.user_id === uid && m.role === 'owner')) $('settleBtn').classList.remove('hidden');
   } catch (e) { console.warn('정산 단추 확인 실패', e); }
 }
+// ---------- 서류조회: 대표·직원이 언제든 그때의 개통서류 사진을 찾아봄 (금액은 보여 주지 않음) ----------
+const DC = { on: false, rows: [], q: '', month: '', sel: null, url: null, zoom: 1, seq: 0 };
+const D_COLS = 'id,store_id,status,open_date,settle_month,carrier,join_type,contract,model,plan,customer_name,customer_phone,vendor,seller_name,serial_no,photo_path,created_at';
+function dClose() {
+  if (DC.url) { URL.revokeObjectURL(DC.url); DC.url = null; }
+  DC.sel = null; DC.zoom = 1; document.body.classList.remove('dview');
+  $('dView').innerHTML = '<div class="empty">이름이나 전화번호로 찾아서 건을 누르면 그때의 개통서류가 보입니다.</div>';
+}
+async function enterDocs() {
+  if (!S.store) { toast('볼 수 있는 매장이 없습니다.'); return; }
+  if (ST.on) { if (!sDiscardOk()) return; leaveSettle(true); }
+  leaveCafe(); S.ch = 'all'; S.sel = null; document.body.classList.remove('chat'); render();
+  DC.on = true; $('docBtn').textContent = '문의함';
+  ['channels', 'listPane', 'chatPane', 'cafePane'].forEach(id => $(id).classList.add('hidden'));
+  $('docPane').classList.remove('hidden');
+  dClose();
+  await loadDocs();
+}
+function leaveDocs() {
+  if (!DC.on) return;
+  dClose(); DC.on = false; $('docBtn').textContent = '서류조회';
+  $('docPane').classList.add('hidden');
+  ['channels', 'listPane', 'chatPane'].forEach(id => $(id).classList.remove('hidden'));
+  render();
+}
+async function loadDocs() {
+  const seq = ++DC.seq;
+  let qy = sb.from('settle_cases_v').select(D_COLS).eq('store_id', S.store).order('created_at', { ascending: false }).limit(200);
+  const t = DC.q.replace(/[,.:()%*\\"']/g, ' ').replace(/\s+/g, ' ').trim();
+  if (t) {
+    const parts = ['customer_name', 'model', 'serial_no'].map(f => `${f}.ilike.*${t}*`);
+    const d = t.replace(/\D/g, '');
+    if (d.length >= 3) parts.push(`customer_phone.ilike.*${d}*`);
+    qy = qy.or(parts.join(','));
+  } else {
+    qy = qy.not('photo_path', 'is', null); // 찾는 말이 없으면 서류 사진이 있는 건만
+  }
+  if (DC.month) qy = qy.eq('settle_month', DC.month);
+  const { data, error } = await qy;
+  if (seq !== DC.seq) return;
+  if (error) { toast('서류 목록을 불러오지 못했습니다.'); console.warn(error.message); }
+  DC.rows = error ? [] : (data || []);
+  renderDocList();
+}
+function renderDocList() {
+  const rows = DC.rows, withPhoto = rows.filter(r => r.photo_path).length;
+  $('dSum').innerHTML = DC.q.trim()
+    ? `찾은 건 <b>${rows.length}</b>${rows.length >= 200 ? ' (200건까지만 표시)' : ''} · 서류 사진 있음 <b>${withPhoto}</b>`
+    : `서류 사진이 있는 건 <b>${rows.length}</b>${rows.length >= 200 ? ' (최근 200건)' : ''}${DC.month ? '' : ' · 최근 순'}`;
+  if (!rows.length) { $('dRows').innerHTML = `<div class="empty">${DC.q.trim() ? '찾는 건이 없어요.' : '서류 사진이 올라간 건이 아직 없어요.'}</div>`; return; }
+  $('dRows').innerHTML = rows.map(r => {
+    const day = r.open_date || ymd(new Date(r.created_at));
+    const info = [r.carrier, r.model, r.plan, r.seller_name].filter(Boolean).map(esc).join(' · ');
+    return `<button type="button" class="srow${r.id === DC.sel ? ' on' : ''}" data-doc="${esc(r.id)}">
+      <div class="l1"><b>${esc(r.customer_name || '(이름 없음)')}</b><span>${esc(fmtPhone(r.customer_phone))}</span>${r.photo_path ? '' : '<span class="nophoto">서류 사진 없음</span>'}<span class="d">${esc(day.replace(/-/g, '/'))}</span></div>
+      <div class="l2"><span>${info}</span></div></button>`;
+  }).join('');
+}
+async function openDoc(id) {
+  const r = DC.rows.find(x => x.id === id); if (!r) return;
+  if (DC.url) { URL.revokeObjectURL(DC.url); DC.url = null; }
+  DC.sel = id; DC.zoom = 1; r._msg = r.photo_path ? '서류 사진을 불러오는 중…' : '';
+  renderDocList(); renderDocView(r);
+  document.body.classList.add('dview');
+  if (!r.photo_path) return;
+  try {
+    const res = await fetch(DOC_SERVER + '/photo/' + r.photo_path, { headers: { Authorization: 'Bearer ' + await sToken() } });
+    if (!res.ok) { let j = {}; try { j = await res.json(); } catch (e) {} throw new Error(j.error || ('오류 ' + res.status)); }
+    const blob = await res.blob();
+    if (DC.sel !== id) return;
+    DC.url = URL.createObjectURL(blob); r._msg = '';
+  } catch (e) {
+    if (DC.sel !== id) return;
+    r._msg = '서류 사진을 불러오지 못했습니다: ' + (e.message === 'Failed to fetch' ? '미니PC에 연결하지 못했습니다. 잠시 뒤 다시 눌러 주세요.' : e.message);
+  }
+  renderDocView(r);
+}
+function renderDocView(r) {
+  const cell = (k, v) => `<div><span>${esc(k)}</span><b>${esc(v == null || v === '' ? '-' : v)}</b></div>`;
+  let h = `<div class="shead"><button id="dBack" type="button" aria-label="목록으로">‹</button><h2>${esc(r.customer_name || '(이름 없음)')}</h2>
+    <span class="st ${esc(r.status)}">${esc(S_STATUS[r.status] || r.status)}</span></div><div class="dinfo">` +
+    cell('연락처', fmtPhone(r.customer_phone)) + cell('개통일', r.open_date) + cell('통신사', r.carrier) + cell('가입 유형', r.join_type) +
+    cell('공시/선약', r.contract) + cell('기종', r.model) + cell('요금제', r.plan) + cell('일련번호', r.serial_no) +
+    cell('거래처', r.vendor) + cell('판매자', r.seller_name) + cell('정산월', r.settle_month) + '</div>';
+  if (!r.photo_path) h += '<div class="snote">이 건에는 올려 둔 서류 사진이 없습니다. (서류 사진은 매장톡 정산에서 [개통서류 올리기]로 올린 건부터 보관됩니다)</div>';
+  else if (DC.url) h += `<div class="dzoom"><button class="ghost" type="button" data-zoom="-1">축소</button><button class="ghost" type="button" data-zoom="1">확대</button><span class="snote" style="margin:0">서류를 누르면 커집니다. 사진은 미니PC에 보관되어 있습니다.</span></div>
+    <div id="dPhotoWrap"><img id="dPhoto" class="${DC.zoom > 1 ? 'z' + DC.zoom : ''}" src="${DC.url}" alt="개통서류 사진"></div>`;
+  else h += `<div class="snote">${esc(r._msg || '')}</div>`;
+  $('dView').innerHTML = h;
+}
+function dZoom(step) {
+  DC.zoom = step === 0 ? (DC.zoom >= 3 ? 1 : DC.zoom + 1) : Math.min(3, Math.max(1, DC.zoom + step));
+  const im = $('dPhoto'); if (im) im.className = DC.zoom > 1 ? 'z' + DC.zoom : '';
+}
+// [서류조회] 단추는 대표·직원 계정에만 보임 (업무폰 앱 계정에는 안 보이고, 미니PC도 그 계정의 요청은 거절함)
+async function docRoleCheck() {
+  try {
+    const { data } = await sb.auth.getSession();
+    const uid = data && data.session ? data.session.user.id : null;
+    if (!uid) return;
+    const { data: mem } = await sb.from('members').select('user_id,role');
+    const ok = (mem || []).some(m => m.user_id === uid && (m.role === 'owner' || m.role === 'staff'));
+    $('docBtn').classList.toggle('hidden', !ok);
+  } catch (e) { console.warn('서류조회 단추 확인 실패', e); }
+}
+function initDocs() {
+  $('docBtn').addEventListener('click', () => { if (DC.on) leaveDocs(); else enterDocs(); });
+  sb.auth.onAuthStateChange((ev) => {
+    if (ev === 'SIGNED_OUT') { leaveDocs(); $('docBtn').classList.add('hidden'); }
+    else if (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION') setTimeout(docRoleCheck, 0);
+  });
+  docRoleCheck();
+  let timer = null;
+  $('dQ').addEventListener('input', (e) => { DC.q = e.target.value; clearTimeout(timer); timer = setTimeout(loadDocs, 300); });
+  $('dMonth').addEventListener('change', (e) => { DC.month = e.target.value; loadDocs(); });
+  $('dRows').addEventListener('click', (e) => { const b = e.target.closest('[data-doc]'); if (b) openDoc(b.dataset.doc); });
+  $('dView').addEventListener('click', (e) => {
+    if (e.target.closest('#dBack')) { document.body.classList.remove('dview'); return; }
+    const z = e.target.closest('[data-zoom]'); if (z) { dZoom(Number(z.dataset.zoom)); return; }
+    if (e.target.closest('#dPhoto')) dZoom(0);
+  });
+  $('stores').addEventListener('click', (e) => { if (DC.on && e.target.closest('[data-store]')) { dClose(); setTimeout(loadDocs, 0); } });
+}
 function initSettle() {
   const flag = settleFlag();
   if (flag) $('settleBtn').classList.remove('hidden');
@@ -1174,6 +1334,7 @@ function initSettle() {
   });
 }
 try { initSettle(); } catch (e) { console.warn('정산 메뉴를 준비하지 못했습니다', e); }
+try { initDocs(); } catch (e) { console.warn('서류조회 메뉴를 준비하지 못했습니다', e); }
 
 boot();
 }
