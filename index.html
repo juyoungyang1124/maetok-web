@@ -151,15 +151,20 @@ body.ssheet #sSheet{display:flex}
 .shbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
 .shbar h2{margin:0 8px 0 0;font-size:18px}
 .shbar .snote{margin:0}
-#sSheetBox{flex:1;overflow:auto;padding:0 14px 30px}
-.sheet{border-collapse:collapse;font-size:13px;white-space:nowrap;margin-top:14px}
+#sSheetBox{flex:1;overflow:auto;padding:0 0 30px;cursor:grab}
+#sSheetBox.drag{cursor:grabbing}
+.sheet{user-select:none;-webkit-user-select:none}
+.sheet td.nm,.sheet th.nm{position:sticky;left:0;z-index:1;box-shadow:inset -1px 0 0 #D5D9DE,inset 1px 0 0 #D5D9DE}
+.sheet td.nm{background:#fff}
+.sheet .lnk{border:0;background:transparent;padding:2px 0;font-size:inherit;font-weight:700;color:var(--blue-d);text-decoration:underline;cursor:pointer}
+.sheet{border-collapse:collapse;font-size:13px;white-space:nowrap;margin:14px 14px 0}
 .sheet caption{text-align:left;font-weight:700;font-size:15px;padding:6px 0}
 .sheet th,.sheet td{border:1px solid #D5D9DE;padding:5px 8px}
 .sheet th{background:#F1F3F5;font-weight:700;text-align:center}
 .sheet th.g{background:#DDE5F7;color:var(--blue-d)}
 .sheet td.n{text-align:right;font-variant-numeric:tabular-nums}
 .sheet td.neg{color:var(--red)}
-.sheet tbody tr{cursor:pointer}
+.sheet tbody tr{cursor:inherit}
 .sheet tbody tr:hover td{background:var(--blue-l)}
 .sheet tfoot td{background:#FAFBFC;font-weight:700}
 /* 서류조회 */
@@ -926,7 +931,7 @@ function newCase(file) {
   if (ST.photoUrl) URL.revokeObjectURL(ST.photoUrl);
   ST.photoUrl = file ? URL.createObjectURL(file) : null;
   ST.sel = null; ST.items = []; ST.dirty = !!file;
-  ST.cur = { _new: true, id: null, store_id: S.store, status: 'uploaded', created_by: ST.me, seller_name: ST.myName, open_date: ymd(new Date()), settle_month: ST.month || ymd(new Date()).slice(0, 7), channel: 'store', auto_fields: {},
+  ST.cur = { _new: true, id: null, store_id: S.store, status: 'uploaded', created_by: ST.me, seller_name: ST.myName, open_date: ymd(new Date()), recv_date: ymd(new Date()), settle_month: ST.month || ymd(new Date()).slice(0, 7), channel: 'store', auto_fields: {}, // 접수일은 작성한 날로 미리 채움
              base_rebate: 0, extra_support: 0, cash_paid: 0, cash_in: 0, payback: 0 };
   renderSettleList(); renderSettleForm();
   document.body.classList.add('sform');
@@ -980,8 +985,7 @@ function renderSettleForm() {
     sField(c, 'vendor', '거래처', { ...D, list: 'dlVendors' }) +
     sField(c, 'serial_no', '일련번호', D) +
     sField(c, 'usim', '유심', { ...D, options: sel(['비구매', '유심후납']) }) +
-    sField(c, 'channel', '판매 경로', { ...D, options: sel([['store', '매장'], ['online', '온라인']]) }) +
-    sField(c, 'recv_date', '접수일 (온라인)', { ...D, type: 'date' }) +
+    sField(c, 'recv_date', '접수일', { ...D, type: 'date' }) +
     sField(c, 'prev_carrier', '이전 통신사 (번호이동)', D) +
     sField({ bundled }, 'bundled', '결합', { ...D, options: sel([['y', '결합'], ['n', '미결합']]) }) +
     sField(c, 'seller_name', '판매자 (작성자)', { disabled: !edit || !ST.owner }) + `</div>`;
@@ -1045,7 +1049,7 @@ async function saveCase(nextStatus) {
   const phone = String(o.customer_phone || '').replace(/\D/g, '');
   const rec = { settle_month: /^\d{4}-\d{2}$/.test(o.settle_month || '') ? o.settle_month : null, open_date: txt('open_date'), customer_name: txt('customer_name'), carrier: txt('carrier'), join_type: txt('join_type'), contract: txt('contract'),
     model: txt('model'), plan: txt('plan'), customer_phone: phone || null, vendor: txt('vendor'), serial_no: txt('serial_no'), usim: txt('usim'),
-    channel: txt('channel'), recv_date: txt('recv_date'), prev_carrier: txt('prev_carrier'), bundled: o.bundled === 'y' ? true : o.bundled === 'n' ? false : null,
+    channel: c.channel || 'store', recv_date: txt('recv_date'), // 판매 경로 칸은 없앰(전건 매장 판매) prev_carrier: txt('prev_carrier'), bundled: o.bundled === 'y' ? true : o.bundled === 'n' ? false : null,
     seller_name: txt('seller_name'), memo: txt('memo') };
   if (money) Object.assign(rec, { base_rebate: toInt(o.base_rebate), extra_support: toInt(o.extra_support), cash_paid: toInt(o.cash_paid), cash_in: toInt(o.cash_in), payback: toInt(o.payback),
     cash_in_where: txt('cash_in_where'), depositor: txt('depositor'), payback_where: txt('payback_where') });
@@ -1135,14 +1139,15 @@ function renderSheet() {
   $('sSheetTitle').textContent = `${storeName} ${when} 정산서`;
   $('sSheetCsv').classList.toggle('hidden', !ST.owner);
   const notFixed = ST.rows.length - ST.rows.filter(sFixed).length;
-  $('sSheetNote').textContent = '확정(작성 완료)한 건만 들어갑니다.' + (notFixed ? ` 확정 전 ${notFixed}건은 빠져 있습니다.` : '') + (ST.owner ? ' 줄을 누르면 그 건이 열립니다.' : ' 금액은 내가 쓴 건만 보입니다. 줄을 누르면 그 건이 열립니다.');
+  $('sSheetNote').textContent = '확정(작성 완료)한 건만 들어갑니다.' + (notFixed ? ` 확정 전 ${notFixed}건은 빠져 있습니다.` : '') + (ST.owner ? '' : ' 금액은 내가 쓴 건만 보입니다.') + ' 이름을 누르면 그 건이 열립니다. 표는 잡고 끌어서 옆으로 넘길 수 있습니다.';
   const groups = sheetGroups();
   if (!groups.length) { $('sSheetBox').innerHTML = '<div class="empty">이 조건에 맞는 확정된 건이 없어요.</div>'; return; }
   const cell = ([, , v, num]) => num ? `<td class="n${v < 0 ? ' neg' : ''}">${v == null || v === false ? '' : (v === 0 ? '' : won(v))}</td>` : `<td>${esc(v == null ? '' : v)}</td>`;
   $('sSheetBox').innerHTML = groups.map(g => {
     const first = sheetCells(g.rows[0], g.cols);
     const spans = []; first.forEach(([grp]) => { const last = spans[spans.length - 1]; if (last && last[0] === grp) last[1]++; else spans.push([grp, 1]); });
-    const body = g.rows.map(r => `<tr data-case="${esc(r.id)}">${sheetCells(r, g.cols).map(cell).join('')}</tr>`).join('');
+    const body = g.rows.map(r => `<tr>${sheetCells(r, g.cols).map(c => c[1] === '고객명'
+      ? `<td class="nm"><button type="button" class="lnk" data-case="${esc(r.id)}" title="이 건 열기">${esc(c[2] || '(이름 없음)')}</button></td>` : cell(c)).join('')}</tr>`).join('');
     let foot = '';
     if (ST.owner) {
       const sums = first.map(() => 0);
@@ -1151,7 +1156,7 @@ function renderSheet() {
     }
     return `<table class="sheet"><caption>${esc(g.vendor)} · ${g.rows.length}건</caption>
       <thead><tr>${spans.map(([grp, n]) => `<th class="g" colspan="${n}">${esc(grp)}</th>`).join('')}</tr>
-      <tr>${first.map(([, h]) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody>${foot}</table>`;
+      <tr>${first.map(([, h]) => `<th${h === '고객명' ? ' class="nm"' : ''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody>${foot}</table>`;
   }).join('');
 }
 function sheetCsv() {
@@ -1326,7 +1331,18 @@ function initSettle() {
   $('sSheetBtn').addEventListener('click', openSheet);
   $('sSheetBack').addEventListener('click', () => document.body.classList.remove('ssheet'));
   $('sSheetCsv').addEventListener('click', sheetCsv);
-  $('sSheetBox').addEventListener('click', (e) => { const tr = e.target.closest('[data-case]'); if (tr) { document.body.classList.remove('ssheet'); openCase(tr.dataset.case); } });
+  $('sSheetBox').addEventListener('click', (e) => { const tr = e.target.closest('[data-case]'); if (tr) { document.body.classList.remove('ssheet'); openCase(tr.dataset.case); } }); // 이름만 누르면 열림
+  { // 정산서 표를 마우스로 잡고 끌어 옆·아래로 넘김 (휴대폰·태블릿은 손가락으로 그냥 밀면 됨)
+    const box = $('sSheetBox'); let d = null;
+    box.addEventListener('mousedown', (e) => { if (e.button !== 0 || e.target.closest('.lnk')) return; d = { x: e.clientX, y: e.clientY, l: box.scrollLeft, t: box.scrollTop, moved: false }; });
+    window.addEventListener('mousemove', (e) => {
+      if (!d) return;
+      const dx = e.clientX - d.x, dy = e.clientY - d.y;
+      if (!d.moved && Math.abs(dx) + Math.abs(dy) < 5) return;
+      d.moved = true; box.classList.add('drag'); box.scrollLeft = d.l - dx; box.scrollTop = d.t - dy; e.preventDefault();
+    });
+    window.addEventListener('mouseup', () => { if (d) { box.classList.remove('drag'); d = null; } });
+  }
   $('sNew').addEventListener('click', () => { if (sDiscardOk()) $('sFile').click(); });
   $('sFile').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) newCase(f); });
   $('sNewBlank').addEventListener('click', () => { if (sDiscardOk()) newCase(null); });
