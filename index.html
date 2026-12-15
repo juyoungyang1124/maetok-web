@@ -125,6 +125,11 @@ main{flex:1;display:flex;min-height:0}
 .fld input:disabled,.fld select:disabled,.fld textarea:disabled{background:var(--bg);color:var(--ink2)}
 .fld.wide{grid-column:1/-1}
 .fld.auto span::after{content:' · 자동 입력, 확인 필요';color:var(--blue-d);font-weight:700}
+.sauto{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#E8EEFC;color:var(--ink);font-size:14px;line-height:1.5}
+.sauto b{color:var(--blue-d)}
+.sauto ul{margin:6px 0 0;padding-left:18px}
+.sauto li{color:#8A5A00;font-weight:700}
+.sauto .inf{color:var(--ink2);font-size:13px;margin-top:4px}
 .num{text-align:right}
 .irow{display:flex;gap:8px;margin-bottom:8px}
 .irow input{border:1px solid #C9CDD3;border-radius:10px;padding:10px 12px;font-size:16px}
@@ -636,6 +641,8 @@ if (desk && desk.info) desk.info().then(i => { if (i && i.zoom && !store('maetok
 const ST = { on: false, me: null, owner: false, myName: '', rows: [], money: {}, sel: null, cur: null, items: [], q: '', month: '', vendors: [], photoUrl: null, dirty: false, busy: false };
 const S_STATUS = { uploaded: '작성 중', autofilled: '자동 입력됨', done: '작성 완료', confirmed: '대표 확인' };
 const S_CARRIERS = ['SK', 'KT', 'LG', '알뜰'];
+const DOC_SERVER = 'https://seoryu.ddareung.com'; // 개통서류 사진을 받아 보관·판독하는 미니PC (사진은 그 PC 밖으로 나가지 않음)
+const sFixed = (r) => r.status === 'done' || r.status === 'confirmed'; // 확정된 건 = 작성 완료 이상. 월정산(정산서·합계)에는 확정된 건만 들어감
 const S_PLANS = ['베스트109', '베스트89', '라이트79', '라이트69', '라이트59', '라이트55', '라이트49', '라이트45', '라이트39', 'T플랜 세이브', 'T플랜 시니어 세이브', 'ZEM플랜 베스트', 'ZEM플랜 스마트', '워치'];
 const S_ITEMS = ['올케어', '마이스마트콜', '우주', '보험', 'V컬러링', '교보', '필수팩', '그레이드', '별도구두', '스팟추가', '유통망추가', 'MNP추가', '제휴카드추가', '부가차감', '추지미적용 차감'];
 const won = (n) => (Number(n) || 0).toLocaleString('ko-KR');
@@ -735,11 +742,13 @@ async function loadSettle() {
 }
 function renderSettleList() {
   const rows = ST.rows;
-  let sum = `<b>${rows.length}건</b>` + (rows.length >= 1000 ? ' (1,000건까지만 표시)' : '') + (ST.q.trim() ? ' · 찾은 결과(전체 기간)' : '');
+  const fixed = rows.filter(sFixed);
+  let sum = `<b>${rows.length}건</b>` + (rows.length >= 1000 ? ' (1,000건까지만 표시)' : '') + (ST.q.trim() ? ' · 찾은 결과(전체 기간)' : '')
+    + ` · 확정 <b>${fixed.length}</b>` + (rows.length > fixed.length ? ` · 확정 전 <b>${rows.length - fixed.length}</b>` : '');
   if (ST.owner) {
     let tr = 0, rm = 0;
-    rows.forEach(r => { const m = ST.money[r.id]; if (m) { tr += m.total_rebate; rm += sCalc(m).real; } });
-    sum += ` · 총리베 <b>${won(tr)}</b> · 실마진 <b>${won(rm)}</b>`;
+    fixed.forEach(r => { const m = ST.money[r.id]; if (m) { tr += m.total_rebate; rm += sCalc(m).real; } });
+    sum += `<br>확정분 총리베 <b>${won(tr)}</b> · 실마진 <b>${won(rm)}</b>`;
   }
   $('sSum').innerHTML = sum;
   if (!rows.length) { $('sRows').innerHTML = `<div class="empty">${ST.q.trim() ? '찾는 건이 없어요.' : '이 정산월에 들어간 건이 없어요.'}</div>`; return; }
@@ -766,10 +775,109 @@ async function openCase(id) {
     const { data: it } = await sb.from('settle_items').select('name,amount,sort').eq('case_id', id).order('sort');
     ST.items = it || [];
   }
-  if (ST.photoUrl && ST.sel !== id) { URL.revokeObjectURL(ST.photoUrl); ST.photoUrl = null; }
+  const keep = ST.photoUrl && ST.cur && ST.cur.photo_path && ST.cur.photo_path === c.photo_path; // 방금 올린 사진이면 그대로 씀
+  if (ST.photoUrl && !keep) { URL.revokeObjectURL(ST.photoUrl); ST.photoUrl = null; }
   ST.sel = id; ST.cur = c; ST.dirty = false;
   renderSettleList(); renderSettleForm();
   document.body.classList.add('sform');
+  if (c.photo_path && !ST.photoUrl) sLoadPhoto(c);
+}
+async function sToken() {
+  const { data } = await sb.auth.getSession();
+  return data && data.session ? data.session.access_token : '';
+}
+// 보관된 서류 사진을 미니PC에서 받아 옴 (로그인한 대표·직원만 받을 수 있음)
+async function sLoadPhoto(c) {
+  c._photoMsg = '사진을 불러오는 중…'; sPhotoBox();
+  try {
+    const res = await fetch(DOC_SERVER + '/photo/' + c.photo_path, { headers: { Authorization: 'Bearer ' + await sToken() } });
+    if (!res.ok) { let j = {}; try { j = await res.json(); } catch (e) {} throw new Error(j.error || ('오류 ' + res.status)); }
+    const blob = await res.blob();
+    if (ST.cur !== c) return;
+    if (ST.photoUrl) URL.revokeObjectURL(ST.photoUrl);
+    ST.photoUrl = URL.createObjectURL(blob); c._photoMsg = '';
+  } catch (e) {
+    if (ST.cur !== c) return;
+    c._photoMsg = '사진을 불러오지 못했습니다: ' + (e.message === 'Failed to fetch' ? '미니PC에 연결하지 못했습니다' : e.message);
+  }
+  sPhotoBox();
+}
+function sPhotoHtml(c) {
+  let h = '';
+  if (ST.photoUrl) h += `<img id="sPhoto" src="${ST.photoUrl}" alt="올린 개통서류 사진">`;
+  if (c._reading) h += '<div class="snote">사진을 미니PC로 보내 읽는 중입니다… (10초쯤 걸립니다. 그동안 다른 칸을 적어도 됩니다)</div>';
+  else if (c._readErr) h += `<div class="snote">사진을 미니PC에 보관하지 못했습니다: ${esc(c._readErr)}<br>내용은 직접 적어 주세요. 이 사진은 화면을 닫으면 남지 않습니다.</div>`;
+  else if (c._photoMsg) h += `<div class="snote">${esc(c._photoMsg)}</div>`;
+  else if (c.photo_path && ST.photoUrl) h += '<div class="snote">사진은 미니PC에 보관됩니다.</div>';
+  const af = c.auto_fields || {};
+  if (!sFixed(c) && (Object.keys(af).some(k => k[0] !== '_') || (af._warn || []).length)) {
+    h += '<div class="sauto"><b>사진에서 읽은 값을 채웠습니다.</b> "자동 입력" 표시가 있는 칸을 서류와 대조해 고친 뒤 [작성 완료]를 눌러 확정하세요. 확정한 건만 월정산에 들어갑니다.';
+    if (af._info) h += `<div class="inf">${esc(af._info)}</div>`;
+    if ((af._warn || []).length) h += '<ul>' + af._warn.map(w => `<li>${esc(w)}</li>`).join('') + '</ul>';
+    h += '</div>';
+  }
+  return h;
+}
+function sPhotoBox() { const b = $('sPhotoBox'); if (b && ST.cur) b.innerHTML = sPhotoHtml(ST.cur); }
+// 화면에 적어 둔 값을 ST.cur 로 옮김 (판독 결과를 채우느라 화면을 다시 그릴 때 적던 내용이 사라지지 않게)
+function sSyncForm() {
+  const c = ST.cur; if (!c || !$('sForm').querySelector('[data-f]')) return;
+  const { o, items } = sCollect();
+  const M = ['base_rebate', 'extra_support', 'cash_paid', 'cash_in', 'payback'];
+  Object.keys(o).forEach(k => {
+    if (k === 'bundled') c.bundled = o.bundled === 'y' ? true : o.bundled === 'n' ? false : null;
+    else if (M.includes(k)) c[k] = toInt(o[k]);
+    else if (k === 'customer_phone') c[k] = String(o[k] || '').replace(/\D/g, '') || null;
+    else c[k] = o[k] === '' ? null : o[k];
+  });
+  if ($('sItems')) ST.items = items;
+}
+// 판독 결과를 빈 칸에만 채움. 직원이 이미 적은 칸은 건드리지 않음
+function sApplyAuto(c, r) {
+  const auto = {}, warn = [];
+  const set = (k, v) => { if (v == null || v === '') return; if (c[k] == null || c[k] === '' || c[k] === 0) { c[k] = v; auto[k] = true; } };
+  if (!r.통신사) {
+    c.auto_fields = { _warn: ['서식을 알아보지 못했습니다. 내용을 직접 적어 주세요.'] };
+    return;
+  }
+  set('carrier', { SKT: 'SK', KT: 'KT', 'LGU+': 'LG' }[r.통신사]);
+  set('join_type', ['신규', '번호이동', '기기변경'].includes(r.업무구분) ? r.업무구분 : null);
+  if (r.지원유형 === '공시지원금') set('contract', '공시');
+  set('model', r.모델명);
+  set('plan', r.요금제);
+  if (r.추가지원금 > 0) set('extra_support', r.추가지원금);
+  (r.확인필요 || []).forEach(w => warn.push(w));
+  if (!r.모델명 && (r.모델후보 || []).length) warn.push('기종 후보: ' + r.모델후보.join(' / ') + ' — 맞는 것을 적어 주세요.');
+  if (!c.join_type) warn.push('가입 유형을 읽지 못했습니다. 직접 골라 주세요.');
+  if (r.지원유형 === '선택약정') warn.push('선택약정으로 읽혔습니다. 12개월/24개월을 골라 주세요.');
+  if (r.검산 === '검산불가') warn.push('금액 검산을 하지 못했습니다. 금액을 서류와 대조해 주세요.');
+  const n = (v) => (v == null ? '-' : won(v));
+  const info = [r.서식, '출고가 ' + n(r.출고가), '공통지원금 ' + n(r.공통지원금), '추가지원금 ' + n(r.추가지원금), '월정액 ' + n(r.월정액)
+    + (r.요금제구간 ? ' (구간 ' + r.요금제구간 + ')' : ''), '금액 검산 ' + (r.검산 || '-')].filter(Boolean).join(' · ');
+  c.auto_fields = { ...auto, _warn: warn, _info: info };
+  if (Object.keys(auto).length) c.status = 'autofilled';
+}
+// 새 건의 사진을 미니PC로 보내 보관하고, 읽은 기본사항을 받아 채움
+async function sAutoRead(c, file) {
+  c._reading = true; sPhotoBox();
+  try {
+    const type = /png/i.test(file.type) ? 'image/png' : /jpe?g/i.test(file.type) || !file.type ? 'image/jpeg' : file.type;
+    const res = await fetch(DOC_SERVER + '/upload', { method: 'POST', headers: { Authorization: 'Bearer ' + await sToken(), 'Content-Type': type }, body: file });
+    let j = {}; try { j = await res.json(); } catch (e) {}
+    if (ST.cur !== c) return;
+    if (!res.ok) throw new Error(j.error || ('오류 ' + res.status));
+    sSyncForm();
+    c.photo_path = j.photo_path || null;
+    sApplyAuto(c, j['결과'] || {});
+  } catch (e) {
+    if (ST.cur !== c) return;
+    sSyncForm();
+    c._readErr = e.message === 'Failed to fetch' ? '미니PC에 연결하지 못했습니다' : String(e.message || e);
+  }
+  c._reading = false;
+  const y = $('sForm').scrollTop;
+  renderSettleForm();
+  $('sForm').scrollTop = y;
 }
 function newCase(file) {
   if (ST.photoUrl) URL.revokeObjectURL(ST.photoUrl);
@@ -779,6 +887,7 @@ function newCase(file) {
              base_rebate: 0, extra_support: 0, cash_paid: 0, cash_in: 0, payback: 0 };
   renderSettleList(); renderSettleForm();
   document.body.classList.add('sform');
+  if (file) sAutoRead(ST.cur, file);
 }
 function sField(c, key, label, o) {
   o = o || {};
@@ -813,7 +922,7 @@ function renderSettleForm() {
   let h = `<div class="shead"><button id="sBack" type="button" aria-label="목록으로">‹</button>
     <h2>${c._new ? '새 개통 건' : esc(c.customer_name || '(이름 없음)')}</h2>
     <span class="st ${esc(c.status)}">${esc(S_STATUS[c.status] || c.status)}</span><span class="chip store-chip">${esc(storeName)}</span></div>`;
-  if (ST.photoUrl) h += `<img id="sPhoto" src="${ST.photoUrl}" alt="올린 개통서류 사진"><div class="snote">사진은 지금 이 화면에서만 보입니다. 사진 보관(미니PC)은 아직 연결 전이라, 화면을 닫으면 사진은 남지 않습니다.</div>`;
+  h += `<div id="sPhotoBox">${sPhotoHtml(c)}</div>`;
   h += `<h3>기본사항</h3><div class="sgrid">` +
     sField(c, 'settle_month', '정산월', { ...D, type: 'month' }) +
     sField(c, 'open_date', '개통일', { ...D, type: 'date' }) +
@@ -856,7 +965,7 @@ function renderSettleForm() {
   h += '<div class="sact">';
   if (edit) {
     h += `<button class="ghost" type="button" data-save="">임시 저장</button>`;
-    if (c.status !== 'confirmed') h += `<button class="primary" type="button" data-save="done">작성 완료</button>`;
+    if (c.status !== 'confirmed') h += `<button class="primary" type="button" data-save="done">확정 (작성 완료)</button>`;
     if (ST.owner && !c._new) {
       h += c.status === 'confirmed' ? `<button class="ghost" type="button" data-save="done">확인 취소</button>` : `<button class="ghost" type="button" data-save="confirmed">대표 확인</button>`;
       h += `<button class="ghost danger" type="button" id="sDelete">지우기</button>`;
@@ -884,7 +993,9 @@ function sRecalc() {
 }
 async function saveCase(nextStatus) {
   const c = ST.cur; if (!c || ST.busy) return;
+  if (c._reading) { toast('사진을 읽는 중입니다. 끝난 뒤에 저장해 주세요.'); return; }
   const { o, items } = sCollect();
+  if (nextStatus === 'done' && !sFixed(c) && !String(o.join_type || '').trim()) { toast('가입 유형(신규/번호이동/기기변경)을 골라야 확정할 수 있습니다.'); return; }
   const money = c._new || sCanMoney(c);
   if (money && items.some(i => !i.name)) { toast('부가 항목 이름을 적어 주세요.'); return; }
   const txt = (k) => { const v = String(o[k] ?? '').trim(); return v === '' ? null : v; };
@@ -896,6 +1007,9 @@ async function saveCase(nextStatus) {
   if (money) Object.assign(rec, { base_rebate: toInt(o.base_rebate), extra_support: toInt(o.extra_support), cash_paid: toInt(o.cash_paid), cash_in: toInt(o.cash_in), payback: toInt(o.payback),
     cash_in_where: txt('cash_in_where'), depositor: txt('depositor'), payback_where: txt('payback_where') });
   if (nextStatus) rec.status = nextStatus;
+  else if (c._new && c.status === 'autofilled') rec.status = 'autofilled';
+  if (c.photo_path) rec.photo_path = c.photo_path;
+  if (c._new || c.auto_fields) rec.auto_fields = (nextStatus === 'done' || nextStatus === 'confirmed') ? {} : (c.auto_fields || {}); // 확정하면 "자동 입력, 확인 필요" 표시를 지움
   ST.busy = true;
   $('sForm').querySelectorAll('.sact button').forEach(b => { b.disabled = true; });
   let id = c.id, err = null;
@@ -916,7 +1030,7 @@ async function saveCase(nextStatus) {
     return;
   }
   ST.dirty = false;
-  toast(nextStatus === 'done' ? '작성 완료로 저장했습니다.' : nextStatus === 'confirmed' ? '확인 표시를 했습니다.' : '저장했습니다.');
+  toast(nextStatus === 'done' ? '확정했습니다. 월정산에 들어갑니다.' : nextStatus === 'confirmed' ? '확인 표시를 했습니다.' : '저장했습니다.');
   await loadSettle();
   await openCase(id);
 }
@@ -932,7 +1046,7 @@ async function deleteCase() {
 async function openSheet() {
   if (!sDiscardOk()) return;
   sClose();
-  const ids = ST.rows.filter(r => ST.money[r.id]).map(r => r.id);
+  const ids = ST.rows.filter(r => sFixed(r) && ST.money[r.id]).map(r => r.id);
   const items = {};
   for (let i = 0; i < ids.length; i += 100) {
     const { data, error } = await sb.from('settle_items').select('case_id,name,amount,sort').in('case_id', ids.slice(i, i + 100)).order('sort');
@@ -945,7 +1059,7 @@ async function openSheet() {
 }
 function sheetGroups() {
   const by = new Map();
-  ST.rows.forEach(r => { const v = r.vendor || '(거래처 없음)'; if (!by.has(v)) by.set(v, []); by.get(v).push(r); });
+  ST.rows.filter(sFixed).forEach(r => { const v = r.vendor || '(거래처 없음)'; if (!by.has(v)) by.set(v, []); by.get(v).push(r); }); // 확정된 건만
   const rank = (v) => { const i = ST.vendors.indexOf(v); return v === '(거래처 없음)' ? 1e6 : i < 0 ? 1e5 : i; };
   return [...by.entries()].sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0], 'ko')).map(([vendor, rows]) => {
     rows = rows.slice().sort((a, b) => String(a.open_date || a.created_at).localeCompare(String(b.open_date || b.created_at)));
@@ -977,9 +1091,10 @@ function renderSheet() {
   const when = ST.q.trim() ? '찾은 결과' : (ST.month ? ST.month.slice(0, 4) + '년 ' + Number(ST.month.slice(5)) + '월' : '전체');
   $('sSheetTitle').textContent = `${storeName} ${when} 정산서`;
   $('sSheetCsv').classList.toggle('hidden', !ST.owner);
-  $('sSheetNote').textContent = ST.owner ? '줄을 누르면 그 건이 열립니다.' : '금액은 내가 쓴 건만 보입니다. 줄을 누르면 그 건이 열립니다.';
+  const notFixed = ST.rows.length - ST.rows.filter(sFixed).length;
+  $('sSheetNote').textContent = '확정(작성 완료)한 건만 들어갑니다.' + (notFixed ? ` 확정 전 ${notFixed}건은 빠져 있습니다.` : '') + (ST.owner ? ' 줄을 누르면 그 건이 열립니다.' : ' 금액은 내가 쓴 건만 보입니다. 줄을 누르면 그 건이 열립니다.');
   const groups = sheetGroups();
-  if (!groups.length) { $('sSheetBox').innerHTML = '<div class="empty">이 조건에 맞는 건이 없어요.</div>'; return; }
+  if (!groups.length) { $('sSheetBox').innerHTML = '<div class="empty">이 조건에 맞는 확정된 건이 없어요.</div>'; return; }
   const cell = ([, , v, num]) => num ? `<td class="n${v < 0 ? ' neg' : ''}">${v == null || v === false ? '' : (v === 0 ? '' : won(v))}</td>` : `<td>${esc(v == null ? '' : v)}</td>`;
   $('sSheetBox').innerHTML = groups.map(g => {
     const first = sheetCells(g.rows[0], g.cols);
