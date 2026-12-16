@@ -1166,14 +1166,20 @@ function sItemRow(i, dis) {
     ${ST.v2 ? sDatePick('class="ie" aria-label="해지 가능일" title="해지 가능일"', i && i.end_date, dis) : ''}
     <button type="button" data-item-del="1" aria-label="이 줄 지우기"${dis}>✕</button></div>`;
 }
-// 구두(말로 약속받은 추가 리베이트) 줄. 부가 항목 표에 이름 '구두' 또는 '구두:내용' 으로 저장되어 총리베에 더해짐
-const sIsGu = (n) => /^구두(:|$)/.test(n || '');
-const sItemCol = (n) => (sIsGu(n) ? '구두' : n);          // 정산서 보기에서는 '구두' 한 칸으로 모음
-const sItemShow = (n) => (sIsGu(n) && n.length > 3 ? '구두 · ' + n.slice(3) : n);
-function sGuRow(i, dis) {
-  return `<div class="irow gu" data-id="${esc(i && i.id ? i.id : newId())}"><input class="in" type="text" placeholder="구두 내용 (예: 12/16 팀장 구두, 비워도 됨)" value="${esc(i && i.name ? i.name.slice(3) : '')}"${dis}>
-    <input class="ia num" type="text" inputmode="numeric" placeholder="금액" value="${i && i.amount ? esc(won(i.amount)) : ''}"${dis}>
+// 구두·그레이드·차감 줄. 부가 항목 표에 이름 '구두' 또는 '구두:내용' 처럼 저장되어 총리베에 더해짐(차감은 - 금액으로 저장되어 빠짐)
+const S_KINDS = [['구두', '구두 내용 (예: 팀장 구두, 비워도 됨)'], ['그레이드', '그레이드 내용 (비워도 됨)'], ['차감', '차감 내용 (예: 부가 미유지)']];
+const sKindOf = (n) => { const k = S_KINDS.find(([k]) => n === k || String(n || '').startsWith(k + ':')); return k ? k[0] : null; };
+const sItemCol = (n) => sKindOf(n) || n;          // 정산서 보기에서는 종류마다 한 칸으로 모음
+const sItemShow = (n) => { const k = sKindOf(n); return k && n.length > k.length + 1 ? k + ' · ' + n.slice(k.length + 1) : n; };
+function sKindRow(kind, i, dis) {
+  const ph = (S_KINDS.find(x => x[0] === kind) || [])[1] || '';
+  return `<div class="irow gu" data-kind="${esc(kind)}" data-id="${esc(i && i.id ? i.id : newId())}"><input class="in" type="text" placeholder="${esc(ph)}" value="${esc(i && i.name ? i.name.slice(kind.length + 1) : '')}"${dis}>
+    <input class="ia num" type="text" inputmode="numeric" placeholder="${kind === '차감' ? '빠지는 금액' : '금액'}" value="${i && i.amount ? esc(won(i.amount)) : ''}"${dis}>
     <button type="button" data-item-del="1" aria-label="이 줄 지우기"${dis}>✕</button></div>`;
+}
+function sKindBox(kind, edit, dis, note) {
+  return `<div class="rowhead"><span class="snote">${esc(note)}</span>${edit ? `<button class="ghost" type="button" data-kind-add="${esc(kind)}">＋ 항목 추가</button>` : ''}</div>
+      <div data-kind-box="${esc(kind)}">${ST.items.filter(i => sKindOf(i.name) === kind).map(i => sKindRow(kind, i, dis)).join('')}</div>`;
 }
 function sPromRow(p, dis) {
   return `<div class="prow" data-id="${esc(p && p.id ? p.id : newId())}"><input class="pc" type="text" placeholder="고객과 약속한 내용" value="${esc(p ? p.content : '')}"${dis}>
@@ -1236,11 +1242,12 @@ function renderSettleForm() {
     h += `<h3>리베이트</h3><div class="sgrid">` +
       (v2 ? sField(c, 'base_policy', '기본 리베이트 정책명', { ...D, list: 'dlPolicy' }) : '') +
       sField(c, 'base_rebate', '기본 리베이트 금액', { ...D, money: true }) + `</div>
-      <div class="rowhead"><span class="snote">구두 — 내용 · 금액</span>${edit ? '<button class="ghost" id="sGuAdd" type="button">＋ 항목 추가</button>' : ''}</div>
-      <div id="sGus">${ST.items.filter(i => sIsGu(i.name)).map(i => sGuRow(i, dis)).join('')}</div>
+      ${sKindBox('구두', edit, dis, '구두 — 내용 · 금액')}
+      ${sKindBox('그레이드', edit, dis, '그레이드 — 내용 · 금액')}
       <div class="rowhead"><span class="snote">부가서비스·제휴카드 지원금 — 이름 · 지원금(차감은 -)${v2 ? ' · 해지 가능일' : ''}</span>${edit ? '<button class="ghost" id="sItemAdd" type="button">＋ 항목 추가</button>' : ''}</div>
-      <div id="sItems">${ST.items.filter(i => !sIsGu(i.name)).map(i => sItemRow(i, dis)).join('')}</div>
-      <div class="total"><span>총리베 (기본 리베이트 + 구두 + 부가서비스)</span><b id="sTotal">0</b></div>`;
+      <div id="sItems">${ST.items.filter(i => !sKindOf(i.name)).map(i => sItemRow(i, dis)).join('')}</div>
+      ${sKindBox('차감', edit, dis, '차감 — 내용 · 빠지는 금액 (총리베에서 빠집니다)')}
+      <div class="total"><span>총리베 (기본 리베이트 + 구두 + 그레이드 + 부가서비스 − 차감)</span><b id="sTotal">0</b></div>`;
     if (ST.owner) h += `<div class="owner" id="sOwner"></div>`;
   } else {
     h += `<div class="snote" style="margin-top:18px">금액은 이 건을 쓴 직원과 대표·매장관리자만 여기서 고칠 수 있습니다.</div>`;
@@ -1273,7 +1280,7 @@ function sCollect() {
   $('sForm').querySelectorAll('[data-f]').forEach(el => { o[el.dataset.f] = el.type === 'checkbox' ? (el.checked ? 'y' : '') : el.value; });
   const items = [...$('sForm').querySelectorAll('.irow')].map(r => {
     const name = r.querySelector('.in').value.trim(), amount = toInt(r.querySelector('.ia').value);
-    if (r.classList.contains('gu')) return (name || amount) ? { id: r.dataset.id, name: '구두' + (name ? ':' + name : ''), amount, end_date: null } : null;
+    if (r.classList.contains('gu')) { const k = r.dataset.kind; return (name || amount) ? { id: r.dataset.id, name: k + (name ? ':' + name : ''), amount: k === '차감' ? -Math.abs(amount) : amount, end_date: null } : null; }
     return { id: r.dataset.id, name, amount, end_date: (r.querySelector('.ie') || {}).value || null };
   }).filter(i => i && (i.name || i.amount));
   const promises = [...$('sForm').querySelectorAll('.prow')].map(r => ({ id: r.dataset.id, content: r.querySelector('.pc').value.trim(), due_date: r.querySelector('.pd').value || null })).filter(x => x.content || x.due_date);
@@ -1770,7 +1777,7 @@ function renderDocView(r) {
     if (r.cash_in_where || r.depositor || r.payback_where) h += '<div class="dinfo">' + cell('받은 곳', r.cash_in_where) + cell('입금자', r.depositor) + cell('페이백 지급 방법', r.payback_where) + '</div>';
     if (!m) h += '<div class="snote">나머지 금액은 이 건을 쓴 직원과 대표·매장관리자만 볼 수 있습니다.</div>';
     else {
-      h += '<h3>리베이트</h3><div class="dmoney">' + mc('기본 리베이트' + (r.base_policy ? ' (' + r.base_policy + ')' : ''), m.base_rebate) + mc('구두·부가서비스 합', m.items_total) + mc('총리베', m.total_rebate, 1) + '</div>';
+      h += '<h3>리베이트</h3><div class="dmoney">' + mc('기본 리베이트' + (r.base_policy ? ' (' + r.base_policy + ')' : ''), m.base_rebate) + mc('구두·그레이드·부가서비스·차감 합', m.items_total) + mc('총리베', m.total_rebate, 1) + '</div>';
       if ((r._items || []).length) h += '<ul class="ditems">' + r._items.map(i => `<li>${esc(sItemShow(i.name))}<b style="${i.amount < 0 ? 'color:var(--red)' : ''}">${won(i.amount)}</b>${i.end_date ? ` <span style="color:var(--mute)">· 해지 가능 ${esc(i.end_date)}</span>` : ''}</li>`).join('') + '</ul>';
     }
   }
@@ -1980,7 +1987,7 @@ function initSettle() {
   $('sForm').addEventListener('input', (e) => { ST.dirty = true; if (e.target.closest('.num, .irow')) sRecalc(); });
   $('sForm').addEventListener('change', (e) => {
     const el = e.target;
-    if (el.classList && el.classList.contains('num')) { const n = toInt(el.value); el.value = n ? won(n) : ''; }
+    if (el.classList && el.classList.contains('num')) { let n = toInt(el.value); if (el.closest('[data-kind="차감"]')) n = -Math.abs(n); el.value = n ? won(n) : ''; if (el.closest('.irow')) sRecalc(); }
     if (el.matches && el.matches('[data-preset]')) { // D+94, M+3 … 을 고르면 개통일 기준으로 날짜를 채움
       const inp = el.parentElement.querySelector('input[type=date]'); if (!el.value) { inp.focus(); return; }
       const open = ($('sForm').querySelector('[data-f="open_date"]') || {}).value;
@@ -1998,7 +2005,8 @@ function initSettle() {
     if (e.target.closest('#sBack')) { document.body.classList.remove('sform'); return; }
     if (e.target.closest('#sItemAdd')) { $('sItems').insertAdjacentHTML('beforeend', sItemRow(null, '')); const rows = $('sItems').querySelectorAll('.irow .in'); rows[rows.length - 1].focus(); return; }
     const del = e.target.closest('[data-item-del]'); if (del) { del.closest('.irow').remove(); ST.dirty = true; sRecalc(); return; }
-    if (e.target.closest('#sGuAdd')) { $('sGus').insertAdjacentHTML('beforeend', sGuRow(null, '')); const rows = $('sGus').querySelectorAll('.irow .ia'); rows[rows.length - 1].focus(); return; }
+    const ka = e.target.closest('[data-kind-add]');
+    if (ka) { const box = $('sForm').querySelector(`[data-kind-box="${ka.dataset.kindAdd}"]`); box.insertAdjacentHTML('beforeend', sKindRow(ka.dataset.kindAdd, null, '')); const rows = box.querySelectorAll('.irow .in'); rows[rows.length - 1].focus(); return; }
     if (e.target.closest('#sPromAdd')) { $('sProms').insertAdjacentHTML('beforeend', sPromRow(null, '')); const rows = $('sProms').querySelectorAll('.prow .pc'); rows[rows.length - 1].focus(); return; }
     const pdel = e.target.closest('[data-prom-del]'); if (pdel) { pdel.closest('.prow').remove(); ST.dirty = true; return; }
     const sv = e.target.closest('[data-save]'); if (sv) { saveCase(sv.dataset.save || null); return; }
