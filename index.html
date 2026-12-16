@@ -819,7 +819,7 @@ if (desk && desk.info) desk.info().then(i => { if (i && i.zoom && !store('maetok
 const ST = { on: false, me: null, owner: false, myName: '', rows: [], money: {}, sel: null, cur: null, items: [], q: '', month: '', vendors: [], photoUrl: null, dirty: false, busy: false };
 const S_STATUS = { uploaded: '작성 중', autofilled: '자동 입력됨', done: '작성 완료', confirmed: '관리자 확인' };
 const S_CARRIERS = ['SK', 'KT', 'LG', '알뜰'];
-const DOC_SERVER = 'https://seoryu.ddareung.com'; // 개통서류 사진을 받아 보관·판독하는 미니PC (사진은 그 PC 밖으로 나가지 않음)
+const DOC_SERVER = 'https://seoryu.ddareung.com'; // 개통서류 사진을 받아 보관·판독하는 서버 (사진은 그 PC 밖으로 나가지 않음)
 const sFixed = (r) => r.status === 'done' || r.status === 'confirmed'; // 확정된 건 = 작성 완료 이상. 월정산(정산서·합계)에는 확정된 건만 들어감
 const S_PLANS = ['베스트109', '베스트89', '라이트79', '라이트69', '라이트59', '라이트55', '라이트49', '라이트45', '라이트39', 'T플랜 세이브', 'T플랜 시니어 세이브', 'ZEM플랜 베스트', 'ZEM플랜 스마트', '워치'];
 const S_ITEMS = ['올케어', '마이스마트콜', '우주', '보험', 'V컬러링', '교보', '필수팩', '그레이드', '별도구두', '스팟추가', '유통망추가', 'MNP추가', '제휴카드추가', '부가차감', '추지미적용 차감'];
@@ -973,7 +973,7 @@ async function sToken() {
   const { data } = await sb.auth.getSession();
   return data && data.session ? data.session.access_token : '';
 }
-// 보관된 서류 사진을 미니PC에서 받아 옴 (로그인한 대표·직원만 받을 수 있음)
+// 보관된 서류 사진을 서버에서 받아 옴 (로그인한 대표·직원만 받을 수 있음)
 async function sLoadPhoto(c) {
   c._photoMsg = '사진을 불러오는 중…'; sPhotoBox();
   try {
@@ -985,17 +985,17 @@ async function sLoadPhoto(c) {
     ST.photoUrl = URL.createObjectURL(blob); c._photoMsg = '';
   } catch (e) {
     if (ST.cur !== c) return;
-    c._photoMsg = '사진을 불러오지 못했습니다: ' + (e.message === 'Failed to fetch' ? '미니PC에 연결하지 못했습니다' : e.message);
+    c._photoMsg = '사진을 불러오지 못했습니다: ' + (e.message === 'Failed to fetch' ? '서버에 연결하지 못했습니다' : e.message);
   }
   sPhotoBox();
 }
 function sPhotoHtml(c) {
   let h = '';
   if (ST.photoUrl) h += `<img id="sPhoto" src="${ST.photoUrl}" alt="올린 개통서류 사진">`;
-  if (c._reading) h += '<div class="snote">사진을 미니PC로 보내 읽는 중입니다… (10초쯤 걸립니다. 그동안 다른 칸을 적어도 됩니다)</div>';
-  else if (c._readErr) h += `<div class="snote">사진을 미니PC에 보관하지 못했습니다: ${esc(c._readErr)}<br>내용은 직접 적어 주세요. 이 사진은 화면을 닫으면 남지 않습니다.</div>`;
+  if (c._reading) h += '<div class="snote">사진을 서버로 보내 읽는 중입니다… (10초쯤 걸립니다. 그동안 다른 칸을 적어도 됩니다)</div>';
+  else if (c._readErr) h += `<div class="snote">사진을 서버에 보관하지 못했습니다: ${esc(c._readErr)}<br>내용은 직접 적어 주세요. 이 사진은 화면을 닫으면 남지 않습니다.</div>`;
   else if (c._photoMsg) h += `<div class="snote">${esc(c._photoMsg)}</div>`;
-  else if (c.photo_path && ST.photoUrl) h += '<div class="snote">사진은 미니PC에 보관됩니다.</div>';
+  else if (c.photo_path && ST.photoUrl) h += '<div class="snote">사진은 서버에 보관됩니다.</div>';
   const af = c.auto_fields || {};
   if (!sFixed(c) && (Object.keys(af).some(k => k[0] !== '_') || (af._warn || []).length)) {
     h += '<div class="sauto"><b>사진에서 읽은 값을 채웠습니다.</b> "자동 입력" 표시가 있는 칸을 서류와 대조해 고친 뒤 [작성 완료]를 눌러 확정하세요. 확정한 건만 월정산에 들어갑니다.';
@@ -1044,7 +1044,7 @@ function sApplyAuto(c, r) {
   c.auto_fields = { ...auto, _warn: warn, _info: info };
   if (Object.keys(auto).length) c.status = 'autofilled';
 }
-// 새 건의 사진을 미니PC로 보내 보관하고, 읽은 기본사항을 받아 채움
+// 새 건의 사진을 서버로 보내 보관하고, 읽은 기본사항을 받아 채움
 async function sAutoRead(c, file) {
   c._reading = true; sPhotoBox();
   try {
@@ -1059,7 +1059,7 @@ async function sAutoRead(c, file) {
   } catch (e) {
     if (ST.cur !== c) return;
     sSyncForm();
-    c._readErr = e.message === 'Failed to fetch' ? '미니PC에 연결하지 못했습니다' : String(e.message || e);
+    c._readErr = e.message === 'Failed to fetch' ? '서버에 연결하지 못했습니다' : String(e.message || e);
   }
   c._reading = false;
   const y = $('sForm').scrollTop;
@@ -1601,7 +1601,7 @@ async function openDoc(id) {
     DC.url = URL.createObjectURL(blob); r._msg = '';
   } catch (e) {
     if (DC.sel !== id) return;
-    r._msg = '서류 사진을 불러오지 못했습니다: ' + (e.message === 'Failed to fetch' ? '미니PC에 연결하지 못했습니다. 잠시 뒤 다시 눌러 주세요.' : e.message);
+    r._msg = '서류 사진을 불러오지 못했습니다: ' + (e.message === 'Failed to fetch' ? '서버에 연결하지 못했습니다. 잠시 뒤 다시 눌러 주세요.' : e.message);
   }
   renderDocView(r);
 }
@@ -1633,7 +1633,7 @@ function renderDocView(r) {
   // 개통서류
   h += '<h3>개통서류</h3>';
   if (!r.photo_path) h += '<div class="snote">이 건에는 올려 둔 개통서류 사진이 없습니다. (서류 사진은 [신규 개통 등록]에서 사진을 올린 건부터 보관됩니다)</div>';
-  else if (DC.url) h += `<div class="dzoom"><button class="ghost" type="button" data-zoom="-1">축소</button><button class="ghost" type="button" data-zoom="1">확대</button><span class="snote" style="margin:0">서류를 누르면 커집니다. 사진은 미니PC에 보관되어 있습니다.</span></div>
+  else if (DC.url) h += `<div class="dzoom"><button class="ghost" type="button" data-zoom="-1">축소</button><button class="ghost" type="button" data-zoom="1">확대</button><span class="snote" style="margin:0">서류를 누르면 커집니다. 사진은 서버에 보관되어 있습니다.</span></div>
     <div id="dPhotoWrap"><img id="dPhoto" class="${DC.zoom > 1 ? 'z' + DC.zoom : ''}" src="${DC.url}" alt="개통서류 사진"></div>`;
   else h += `<div class="snote">${esc(r._msg || '')}</div>`;
   const y = $('dView').scrollTop; $('dView').innerHTML = h; $('dView').scrollTop = y;
@@ -1642,7 +1642,7 @@ function dZoom(step) {
   DC.zoom = step === 0 ? (DC.zoom >= 3 ? 1 : DC.zoom + 1) : Math.min(3, Math.max(1, DC.zoom + step));
   const im = $('dPhoto'); if (im) im.className = DC.zoom > 1 ? 'z' + DC.zoom : '';
 }
-// [서류조회] 단추는 대표·직원 계정에만 보임 (업무폰 앱 계정에는 안 보이고, 미니PC도 그 계정의 요청은 거절함)
+// [서류조회] 단추는 대표·직원 계정에만 보임 (업무폰 앱 계정에는 안 보이고, 서버도 그 계정의 요청은 거절함)
 async function docRoleCheck() {
   try {
     const { data } = await sb.auth.getSession();
@@ -1739,7 +1739,7 @@ function initSettle() {
     });
     window.addEventListener('mouseup', () => { if (d) { box.classList.remove('drag'); d = null; } });
   }
-  // 휴대폰·태블릿에서는 [사진 찍기]와 [앨범에서 고르기]를 골라서 올림. 찍거나 고르면 바로 미니PC로 올라감. PC에서는 바로 파일 고르기
+  // 휴대폰·태블릿에서는 [사진 찍기]와 [앨범에서 고르기]를 골라서 올림. 찍거나 고르면 바로 서버로 올라감. PC에서는 바로 파일 고르기
   $('sNew').addEventListener('click', () => {
     if (!sDiscardOk()) return;
     if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) $('sPick').classList.remove('hidden'); else $('sFile').click();
