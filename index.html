@@ -63,7 +63,8 @@ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 #sPick button{min-height:60px;border-radius:12px;font-size:18px;font-weight:700}
 #sPick .pk{border:0;background:var(--blue);color:#fff}
 #sPick .pk2{border:2px solid var(--blue);background:#fff;color:var(--blue-d)}
-@media (pointer:fine){#sPickCam{display:none}#sPick{align-items:center}#sPick .sheetbox{border-radius:16px}}
+body:not(.touch) #sPickCam{display:none}
+@media (pointer:fine){#sPick{align-items:center}#sPick .sheetbox{border-radius:16px}}
 #sPick .cancel{border:0;background:var(--bg);color:var(--ink2);min-height:48px;font-size:16px;font-weight:400}
 #channels{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 20px;background:#fff;border-bottom:1px solid var(--line)}
 #channels .lbl{font-size:13px;font-weight:700;color:var(--mute);margin-right:4px}
@@ -1934,6 +1935,11 @@ function initNav() {
   mo.observe($('sPick'), { attributes: true, attributeFilter: ['class'] }); // 사진 찍기/고르기 창이 떠 있는 동안에는 [신규 개통 등록]이 표시되게
   navSync();
 }
+// 태블릿 앱 안에서 열렸는지 (앱이 넣어 주는 다리가 있음). 태블릿에 마우스·키보드가 붙어 있어도 [사진 찍기]가 보이게 함
+const IS_TABAPP = !!window.maetokAndroid;
+// 손으로 누르는 기기(휴대폰·태블릿)인지. 태블릿에 키보드·마우스·펜이 붙어 있어도 손가락으로 누를 수 있으면 해당
+const IS_TOUCH = IS_TABAPP || (navigator.maxTouchPoints || 0) > 0 || !!(window.matchMedia && (window.matchMedia('(any-pointer: coarse)').matches || window.matchMedia('(pointer: coarse)').matches));
+if (IS_TOUCH) document.body.classList.add('touch');
 function initSettle() {
   const flag = settleFlag();
   if (flag) $('settleBtn').classList.remove('hidden');
@@ -1977,7 +1983,7 @@ function initSettle() {
   // 휴대폰·태블릿에서는 [사진 찍기]와 [앨범에서 고르기]를 골라서 올림. 찍거나 고르면 바로 서버로 올라감. PC에서는 바로 파일 고르기
   $('sNew').addEventListener('click', () => {
     if (!sDiscardOk()) return;
-    if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) $('sPick').classList.remove('hidden'); else $('sFile').click();
+    if (IS_TOUCH) $('sPick').classList.remove('hidden'); else $('sFile').click();
   });
   const onPick = (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) newCase(f); };
   $('sFile').addEventListener('change', onPick);
