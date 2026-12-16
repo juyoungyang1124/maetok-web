@@ -165,20 +165,44 @@ body.ssheet #sSheet{display:flex}
 .shbar .snote{margin:0}
 #sSheetBox{flex:1;overflow:auto;padding:0 0 30px;cursor:grab}
 #sSheetBox.drag{cursor:grabbing}
-.sheet{user-select:none;-webkit-user-select:none}
-.sheet td.nm,.sheet th.nm{position:sticky;left:0;z-index:1;box-shadow:inset -1px 0 0 #D5D9DE,inset 1px 0 0 #D5D9DE}
-.sheet td.nm{background:#fff}
 .sheet .lnk{border:0;background:transparent;padding:2px 0;font-size:inherit;font-weight:700;color:var(--blue-d);text-decoration:underline;cursor:pointer}
-.sheet{border-collapse:collapse;font-size:13px;white-space:nowrap;margin:14px 14px 0}
-.sheet caption{text-align:left;font-weight:700;font-size:15px;padding:6px 0}
-.sheet th,.sheet td{border:1px solid #D5D9DE;padding:5px 8px}
-.sheet th{background:#F1F3F5;font-weight:700;text-align:center}
-.sheet th.g{background:#DDE5F7;color:var(--blue-d)}
+.sheet{border-collapse:separate;border-spacing:0;font-size:13px;white-space:nowrap;margin:6px 14px 22px;border-top:1px solid #C5CAD1;border-left:1px solid #C5CAD1;user-select:none;-webkit-user-select:none}
+.sheet caption{text-align:left;font-weight:700;font-size:16px;padding:12px 0 6px;caption-side:top}
+.sheet caption .cs{font-weight:400;font-size:13px;color:var(--ink2);margin-left:8px}
+.sheet caption .cs b{color:var(--ink)}
+.sheet th,.sheet td{border-right:1px solid #D5D9DE;border-bottom:1px solid #D5D9DE;padding:5px 9px;height:30px;box-sizing:border-box}
+.sheet thead th{position:sticky;z-index:2;font-weight:700;text-align:center}
+.sheet thead tr:first-child th{top:0;color:#fff;font-size:14px;letter-spacing:.02em}
+.sheet thead tr:nth-child(2) th{top:30px}
 .sheet td.n{text-align:right;font-variant-numeric:tabular-nums}
 .sheet td.neg{color:var(--red)}
+.sheet td.key{font-weight:700}
 .sheet tbody tr{cursor:inherit}
-.sheet tbody tr:hover td{background:var(--blue-l)}
-.sheet tfoot td{background:#FAFBFC;font-weight:700}
+.sheet tbody tr:nth-child(even) td{background-image:linear-gradient(rgba(20,40,80,.035),rgba(20,40,80,.035))}
+.sheet tbody tr:hover td{background-image:linear-gradient(rgba(36,86,214,.11),rgba(36,86,214,.11))}
+.sheet tfoot td{font-weight:700;border-top:2px solid #8A93A0;background-image:linear-gradient(rgba(0,0,0,.05),rgba(0,0,0,.05))}
+/* 묶음마다 다른 색: 머리글(진한 색) / 칸 이름(옅은 색) / 내용(아주 옅은 색), 묶음이 시작하는 칸은 굵은 세로줄 */
+.sheet .gs{border-left:2px solid var(--gc)}
+.sheet thead tr:first-child th{background:var(--gc)}
+.sheet thead tr:nth-child(2) th{background:var(--gh)}
+.sheet td{background:var(--gb)}
+.sheet .g0{--gc:#44546A;--gh:#E6EAF0;--gb:#fff}
+.sheet .g1{--gc:#2E7D4F;--gh:#DDF0E3;--gb:#F5FBF7}
+.sheet .g2{--gc:#C26A12;--gh:#FBE6CC;--gb:#FEF8EF}
+.sheet .g3{--gc:#6B4BB5;--gh:#E8E0F7;--gb:#F8F5FD}
+.sheet .g4{--gc:#1F5FBF;--gh:#DCE7FB;--gb:#F4F8FE}
+.sheet .g5{--gc:#6B7280;--gh:#ECEEF1;--gb:#fff}
+.sheet td.nm,.sheet th.nm{position:sticky;left:0;z-index:1;box-shadow:inset -2px 0 0 #8A93A0}
+.sheet thead th.nm{z-index:3}
+.sheet .lnk{border:0;background:transparent;padding:2px 0;font-size:inherit;font-weight:700;color:var(--blue-d);text-decoration:underline;cursor:pointer}
+#sSheetTools{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line);background:#FAFBFC;font-size:13px;color:var(--ink2)}
+#sSheetTools .lb{font-weight:700;margin-right:2px}
+#sSheetTools .sp{flex-basis:100%;height:0}
+.gchip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:999px;border:1.5px solid var(--gc);background:var(--gc);color:#fff;font-size:13px;font-weight:700}
+.gchip.off{background:#fff;color:var(--gc);text-decoration:line-through;opacity:.75}
+.gchip.g0{--gc:#44546A}.gchip.g1{--gc:#2E7D4F}.gchip.g2{--gc:#C26A12}.gchip.g3{--gc:#6B4BB5}.gchip.g4{--gc:#1F5FBF}.gchip.g5{--gc:#6B7280}
+.vchip{min-height:30px;padding:0 10px;border-radius:8px;border:1px solid #C9CDD3;background:#fff;color:var(--ink);font-size:13px}
+.vchip b{color:var(--blue-d)}
 /* 서류조회 */
 #docPane{flex:1;display:flex;min-width:0;min-height:0}
 #dList{flex:0 1 440px;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
@@ -320,6 +344,7 @@ body.ssheet #sSheet{display:flex}
       <div id="sSheet">
         <div class="shbar"><button class="ghost" id="sSheetBack" type="button">‹ 목록으로</button><h2 id="sSheetTitle"></h2>
           <button class="ghost hidden" id="sSheetCsv" type="button">엑셀용 파일로 받기</button><span class="snote" id="sSheetNote"></span></div>
+        <div id="sSheetTools"></div>
         <div id="sSheetBox"></div>
       </div>
     </section>
@@ -1158,6 +1183,14 @@ function sheetCells(r, cols) {
   c.push(['', '입금자', r.depositor], ['', '비고', r.memo]);
   return c;
 }
+// 정산서 보기: 묶음(판매정보·정산·선납금·대리점정산·리베·입금/비고)마다 색을 달리하고, 묶음을 접었다 펼 수 있음
+const SHEET_G = ['판매정보', '정산', '선납금', '대리점정산', '리베', ''];
+const SHEET_GNAME = (g) => g || '입금·비고';
+const SHEET_KEY = ['총리베', '실마진', '총선납금', '실수령액'];
+function sheetHidden() {
+  if (!ST.sheetHide) { let v = []; try { v = JSON.parse(localStorage.getItem('maetok_sheet_hide') || '[]'); } catch (e) {} ST.sheetHide = new Set(Array.isArray(v) ? v : []); }
+  return ST.sheetHide;
+}
 function renderSheet() {
   const storeName = (S.stores.find(s => s.id === S.store) || {}).name || '';
   const when = ST.q.trim() ? '찾은 결과' : (ST.month ? ST.month.slice(0, 4) + '년 ' + Number(ST.month.slice(5)) + '월' : '전체');
@@ -1166,22 +1199,42 @@ function renderSheet() {
   const notFixed = ST.rows.length - ST.rows.filter(sFixed).length;
   $('sSheetNote').textContent = '확정(작성 완료)한 건만 들어갑니다.' + (notFixed ? ` 확정 전 ${notFixed}건은 빠져 있습니다.` : '') + (ST.owner ? '' : ' 금액은 내가 쓴 건만 보입니다.') + ' 이름을 누르면 그 건이 열립니다. 표는 잡고 끌어서 옆으로 넘길 수 있습니다.';
   const groups = sheetGroups();
-  if (!groups.length) { $('sSheetBox').innerHTML = '<div class="empty">이 조건에 맞는 확정된 건이 없어요.</div>'; return; }
-  const cell = ([, , v, num]) => num ? `<td class="n${v < 0 ? ' neg' : ''}">${v == null || v === false ? '' : (v === 0 ? '' : won(v))}</td>` : `<td>${esc(v == null ? '' : v)}</td>`;
-  $('sSheetBox').innerHTML = groups.map(g => {
-    const first = sheetCells(g.rows[0], g.cols);
+  if (!groups.length) { $('sSheetTools').innerHTML = ''; $('sSheetBox').innerHTML = '<div class="empty">이 조건에 맞는 확정된 건이 없어요.</div>'; return; }
+  const hide = sheetHidden();
+  const has = new Set(); groups.forEach(g => sheetCells(g.rows[0], g.cols).forEach(([grp]) => has.add(grp)));
+  // 접은 묶음은 칸을 빼되, 판매정보를 접어도 개통일·고객명은 남김
+  const shown = (c) => !hide.has(c[0]) || (c[0] === '판매정보' && (c[1] === '개통일' || c[1] === '고객명'));
+  const gi = (grp) => 'g' + SHEET_G.indexOf(grp);
+  $('sSheetTools').innerHTML = '<span class="lb">보이는 묶음</span>' +
+    SHEET_G.filter(g => has.has(g)).map(g => `<button type="button" class="gchip ${gi(g)}${hide.has(g) ? ' off' : ''}" data-grp="${esc(g)}" aria-pressed="${!hide.has(g)}" title="누르면 이 묶음을 접거나 폅니다">${esc(SHEET_GNAME(g))}</button>`).join('') +
+    (groups.length > 1 ? '<span class="sp"></span><span class="lb">거래처로 가기</span>' + groups.map((g, i) => `<button type="button" class="vchip" data-vjump="${i}">${esc(g.vendor)} <b>${g.rows.length}</b></button>`).join('') : '');
+  const td = (c, start, id) => {
+    const [grp, h, v, num] = c, cls = gi(grp) + (start ? ' gs' : '');
+    if (h === '고객명') return `<td class="nm ${cls}"><button type="button" class="lnk" data-case="${esc(id)}" title="이 건 열기">${esc(v || '(이름 없음)')}</button></td>`;
+    if (num) return `<td class="n ${cls}${v < 0 ? ' neg' : ''}${SHEET_KEY.includes(h) ? ' key' : ''}">${v == null || v === false || v === 0 ? '' : won(v)}</td>`;
+    return `<td class="${cls}">${esc(v == null ? '' : v)}</td>`;
+  };
+  $('sSheetBox').innerHTML = groups.map((g, gidx) => {
+    const all = sheetCells(g.rows[0], g.cols), idx = all.map((c, i) => i).filter(i => shown(all[i]));
+    const first = idx.map(i => all[i]);
+    const starts = first.map((c, i) => i === 0 || first[i - 1][0] !== c[0]);
     const spans = []; first.forEach(([grp]) => { const last = spans[spans.length - 1]; if (last && last[0] === grp) last[1]++; else spans.push([grp, 1]); });
-    const body = g.rows.map(r => `<tr>${sheetCells(r, g.cols).map(c => c[1] === '고객명'
-      ? `<td class="nm"><button type="button" class="lnk" data-case="${esc(r.id)}" title="이 건 열기">${esc(c[2] || '(이름 없음)')}</button></td>` : cell(c)).join('')}</tr>`).join('');
-    let foot = '';
+    const sums = all.map(() => 0);
+    const body = g.rows.map(r => {
+      const cs = sheetCells(r, g.cols);
+      cs.forEach(([, , v, num], i) => { if (num && v) sums[i] += v; });
+      return '<tr>' + idx.map((i, k) => td(cs[i], starts[k], r.id)).join('') + '</tr>';
+    }).join('');
+    let foot = '', cap = '';
     if (ST.owner) {
-      const sums = first.map(() => 0);
-      g.rows.forEach(r => sheetCells(r, g.cols).forEach(([, , v, num], i) => { if (num && v) sums[i] += v; }));
-      foot = '<tfoot><tr>' + first.map(([, , , num], i) => i === 0 ? '<td>합계</td>' : num ? `<td class="n${sums[i] < 0 ? ' neg' : ''}">${sums[i] ? won(sums[i]) : ''}</td>` : '<td></td>').join('') + '</tr></tfoot>';
+      foot = '<tfoot><tr>' + idx.map((i, k) => { const [grp, h, , num] = all[i], cls = gi(grp) + (starts[k] ? ' gs' : '');
+        return k === 0 ? `<td class="${cls}">합계</td>` : num ? `<td class="n ${cls}${sums[i] < 0 ? ' neg' : ''}${SHEET_KEY.includes(h) ? ' key' : ''}">${sums[i] ? won(sums[i]) : ''}</td>` : `<td class="${cls}${h === '고객명' ? ' nm' : ''}"></td>`; }).join('') + '</tr></tfoot>';
+      const at = (h) => { const i = all.findIndex(c => c[1] === h); return i < 0 ? 0 : sums[i]; };
+      cap = `<span class="cs">총리베 <b>${won(at('총리베'))}</b> · 실수령액 <b>${won(at('실수령액'))}</b> · 실마진 <b>${won(at('실마진'))}</b></span>`;
     }
-    return `<table class="sheet"><caption>${esc(g.vendor)} · ${g.rows.length}건</caption>
-      <thead><tr>${spans.map(([grp, n]) => `<th class="g" colspan="${n}">${esc(grp)}</th>`).join('')}</tr>
-      <tr>${first.map(([, h]) => `<th${h === '고객명' ? ' class="nm"' : ''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody>${foot}</table>`;
+    return `<table class="sheet" id="sheetT${gidx}"><caption>${esc(g.vendor)} · ${g.rows.length}건${cap}</caption>
+      <thead><tr>${spans.map(([grp, n]) => `<th class="${gi(grp)} gs" colspan="${n}">${esc(SHEET_GNAME(grp))}</th>`).join('')}</tr>
+      <tr>${first.map(([grp, h], k) => `<th class="${gi(grp)}${starts[k] ? ' gs' : ''}${h === '고객명' ? ' nm' : ''}">${esc(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody>${foot}</table>`;
   }).join('');
 }
 function sheetCsv() {
@@ -1356,6 +1409,16 @@ function initSettle() {
   $('sSheetBtn').addEventListener('click', openSheet);
   $('sSheetBack').addEventListener('click', () => document.body.classList.remove('ssheet'));
   $('sSheetCsv').addEventListener('click', sheetCsv);
+  $('sSheetTools').addEventListener('click', (e) => {
+    const gb = e.target.closest('[data-grp]');
+    if (gb) { // 묶음 접기/펴기 (이 기기에 기억)
+      const h = sheetHidden(), g = gb.dataset.grp; if (h.has(g)) h.delete(g); else h.add(g);
+      try { localStorage.setItem('maetok_sheet_hide', JSON.stringify([...h])); } catch (er) {}
+      const box = $('sSheetBox'), top = box.scrollTop; renderSheet(); box.scrollTop = top; return;
+    }
+    const vj = e.target.closest('[data-vjump]');
+    if (vj) { const t = $('sheetT' + vj.dataset.vjump), box = $('sSheetBox'); if (t) box.scrollTop = t.offsetTop - 4; }
+  });
   $('sSheetBox').addEventListener('click', (e) => { const tr = e.target.closest('[data-case]'); if (tr) { document.body.classList.remove('ssheet'); openCase(tr.dataset.case); } }); // 이름만 누르면 열림
   { // 정산서 표를 마우스로 잡고 끌어 옆·아래로 넘김 (휴대폰·태블릿은 손가락으로 그냥 밀면 됨)
     const box = $('sSheetBox'); let d = null;
