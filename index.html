@@ -167,8 +167,11 @@ body.ssheet #sSheet{display:flex}
 #sSheetBox.drag{cursor:grabbing}
 .sheet .lnk{border:0;background:transparent;padding:2px 0;font-size:inherit;font-weight:700;color:var(--blue-d);text-decoration:underline;cursor:pointer}
 .sheet{border-collapse:separate;border-spacing:0;font-size:13px;white-space:nowrap;margin:6px 14px 22px;border-top:1px solid #C5CAD1;border-left:1px solid #C5CAD1;user-select:none;-webkit-user-select:none}
-.sheet caption{text-align:left;font-weight:700;font-size:16px;padding:12px 0 6px;caption-side:top}
-.sheet caption .cs{font-weight:400;font-size:13px;color:var(--ink2);margin-left:8px}
+.sheet caption{text-align:left;padding:16px 0 8px;caption-side:top}
+.sheet caption .cw{position:sticky;left:14px;display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.sheet caption .vn{background:#1F2A44;color:#fff;font-size:19px;font-weight:700;padding:7px 16px;border-radius:9px;letter-spacing:.02em}
+.sheet caption .vc{font-size:15px;font-weight:700;color:var(--ink)}
+.sheet caption .cs{font-weight:400;font-size:14px;color:var(--ink2)}
 .sheet caption .cs b{color:var(--ink)}
 .sheet th,.sheet td{border-right:1px solid #D5D9DE;border-bottom:1px solid #D5D9DE;padding:5px 9px;height:30px;box-sizing:border-box}
 .sheet thead th{position:sticky;z-index:2;font-weight:700;text-align:center}
@@ -203,6 +206,40 @@ body.ssheet #sSheet{display:flex}
 .gchip.g0{--gc:#44546A}.gchip.g1{--gc:#2E7D4F}.gchip.g2{--gc:#C26A12}.gchip.g3{--gc:#6B4BB5}.gchip.g4{--gc:#1F5FBF}.gchip.g5{--gc:#6B7280}
 .vchip{min-height:30px;padding:0 10px;border-radius:8px;border:1px solid #C9CDD3;background:#fff;color:var(--ink);font-size:13px}
 .vchip b{color:var(--blue-d)}
+/* 요약 (대표·매장관리자) */
+#sumPane{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;background:#fff}
+#sumBar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+#sumBar h2{margin:0 6px 0 0;font-size:18px}
+#sumBar input[type=month]{border:1px solid #C9CDD3;border-radius:10px;padding:8px 10px;font-size:15px}
+#sumBar .seg{display:flex;flex-wrap:wrap;gap:6px}
+#sumBox{flex:1;overflow:auto;padding:4px 14px 40px}
+#sumBox h3{margin:20px 0 4px;font-size:16px}
+#sumBox .snote{margin:0 0 8px}
+.sum{border-collapse:separate;border-spacing:0;font-size:14px;white-space:nowrap;border-top:1px solid #C5CAD1;border-left:1px solid #C5CAD1}
+.sum th,.sum td{border-right:1px solid #D5D9DE;border-bottom:1px solid #D5D9DE;padding:7px 11px}
+.sum th{background:#44546A;color:#fff;font-weight:700;text-align:center;position:sticky;top:0}
+.sum td{text-align:right;font-variant-numeric:tabular-nums}
+.sum td:first-child{text-align:left;font-weight:700;background:#F4F6F9;position:sticky;left:0}
+.sum th:first-child{left:0;z-index:2}
+.sum tbody tr:nth-child(even) td{background-image:linear-gradient(rgba(20,40,80,.035),rgba(20,40,80,.035))}
+.sum tfoot td{font-weight:700;border-top:2px solid #8A93A0;background:#EEF1F5}
+.sum td.neg{color:var(--red)}
+.sum td.key{font-weight:700;background-color:#F5FBF7}
+.sum td.bar{position:relative}
+.sum td.bar i{position:absolute;left:0;top:3px;bottom:3px;background:rgba(36,86,214,.13);border-radius:0 4px 4px 0}
+.sum td.bar span{position:relative}
+.sum .ed{border:1px solid #C9CDD3;background:#fff;border-radius:8px;padding:4px 10px;font-size:13px;color:var(--blue-d);font-weight:700}
+#sumCost{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px}
+#sumCost.hidden{display:none}
+#sumCost .cbox{background:#fff;border-radius:14px;width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:18px 18px 16px}
+#sumCost h3{margin:0 0 4px;font-size:18px}
+#sumCost h4{margin:16px 0 6px;font-size:14px;color:var(--ink2)}
+#sumCost .crow{display:flex;gap:8px;margin-bottom:6px}
+#sumCost .crow input{border:1px solid #C9CDD3;border-radius:8px;padding:8px 10px;font-size:15px;min-width:0}
+#sumCost .crow input.nm{flex:1}
+#sumCost .crow input.am{width:150px;text-align:right}
+#sumCost .crow button{border:0;background:transparent;color:var(--mute);font-size:18px;width:32px}
+#sumCost .cact{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;justify-content:flex-end}
 /* 서류조회 */
 #docPane{flex:1;display:flex;min-width:0;min-height:0}
 #dList{flex:0 1 440px;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
@@ -282,6 +319,7 @@ body.ssheet #sSheet{display:flex}
       <span>안 읽은 문의 <span class="badge" id="total">0</span></span>
       <button class="menu hidden" id="docBtn" type="button">서류찾기</button>
       <button class="menu hidden" id="settleBtn" type="button">정산</button>
+      <button class="menu hidden" id="sumBtn" type="button">요약</button>
       <button class="ghost" id="logout" type="button">로그아웃</button>
     </div>
   </header>
@@ -348,6 +386,14 @@ body.ssheet #sSheet{display:flex}
         <div id="sSheetBox"></div>
       </div>
     </section>
+    <section id="sumPane" class="hidden" aria-label="정산 요약">
+      <div id="sumBar">
+        <h2>정산 요약</h2>
+        <input id="sumFrom" type="month" aria-label="시작 달" title="시작 달"> <span>~</span> <input id="sumTo" type="month" aria-label="끝 달" title="끝 달">
+        <span class="seg" id="sumBy"></span>
+      </div>
+      <div id="sumBox"></div>
+    </section>
     <section id="docPane" class="hidden" aria-label="개통서류 찾기">
       <div id="dList">
         <div class="sbar">
@@ -369,6 +415,7 @@ body.ssheet #sSheet{display:flex}
     <button type="button" class="cancel" id="sPickCancel">취소</button>
   </div>
 </div>
+<div id="sumCost" class="hidden" role="dialog" aria-label="달마다 적는 비용"><div class="cbox" id="sumCostBox"></div></div>
 <div id="toast" role="status"></div>
 
 <script src="vendor/supabase.js"></script>
@@ -775,7 +822,7 @@ function sClose() {
 
 async function enterSettle() {
   if (!S.store) { toast('볼 수 있는 매장이 없습니다.'); return; }
-  leaveDocs();
+  leaveDocs(); leaveSummary();
   leaveCafe(); S.ch = 'all'; S.sel = null; document.body.classList.remove('chat'); render();
   ST.on = true; $('settleBtn').textContent = '문의함';
   ['channels', 'listPane', 'chatPane', 'cafePane'].forEach(id => $(id).classList.add('hidden'));
@@ -1232,7 +1279,7 @@ function renderSheet() {
       const at = (h) => { const i = all.findIndex(c => c[1] === h); return i < 0 ? 0 : sums[i]; };
       cap = `<span class="cs">총리베 <b>${won(at('총리베'))}</b> · 실수령액 <b>${won(at('실수령액'))}</b> · 실마진 <b>${won(at('실마진'))}</b></span>`;
     }
-    return `<table class="sheet" id="sheetT${gidx}"><caption>${esc(g.vendor)} · ${g.rows.length}건${cap}</caption>
+    return `<table class="sheet" id="sheetT${gidx}"><caption><span class="cw"><span class="vn">${esc(g.vendor)}</span><span class="vc">${g.rows.length}건</span>${cap}</span></caption>
       <thead><tr>${spans.map(([grp, n]) => `<th class="${gi(grp)} gs" colspan="${n}">${esc(SHEET_GNAME(grp))}</th>`).join('')}</tr>
       <tr>${first.map(([grp, h], k) => `<th class="${gi(grp)}${starts[k] ? ' gs' : ''}${h === '고객명' ? ' nm' : ''}">${esc(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody>${foot}</table>`;
   }).join('');
@@ -1266,7 +1313,157 @@ async function settleOwnerCheck() {
       show = !me && (mg || []).some(m => m.manager);
     }
     if (show) $('settleBtn').classList.remove('hidden');
+    $('sumBtn').classList.toggle('hidden', !show); // [요약]은 대표·매장관리자에게만
   } catch (e) { console.warn('정산 단추 확인 실패', e); }
+}
+// ---------- 요약: 대표·매장관리자가 월별·거래처별·판매자별 매출과 손익을 봄 (관저 정산서 윗줄·구역 합계와 같은 계산, 확정한 건만) ----------
+const SM = { on: false, from: '', to: '', by: 'month', rows: [], costs: [], seq: 0, edit: null };
+const SM_BY = [['month', '월별'], ['vendor', '거래처별'], ['seller_name', '판매자별'], ['carrier', '통신사별'], ['join_type', '가입 유형별']];
+const SM_OPEX = ['매장월세', '관리비', '악세사리', '퀵비', '식비', '문자광고비', '카톡광고비', '4대보험료', '기타'];
+const USIM_LATER = 7700, MNP_FEE = 800; // 정산서와 같음: 유심후납 건당 매출에 더하고, 번호이동 건당 뺌
+function smCalc(a) { // a: 건수와 합계 → 정산서 구역 합계와 같은 계산
+  const sales = a.total_rebate - a.extra_support + a.usim_later * USIM_LATER;   // 계산서매출 합 + 유심후납
+  const net = a.total_rebate - a.extra_support - a.cash_paid;                    // 실수령액
+  const tax = Math.round(net * 0.1), mnp = a.mnp * MNP_FEE;
+  const profit = sales - a.cash_paid - a.payback + a.cash_in - tax - mnp;
+  return { sales, buy: a.cash_paid, net, tax, mnp, profit, per: a.n ? Math.round(profit / a.n) : 0 };
+}
+function smAgg(rows, keyOf) {
+  const m = new Map();
+  rows.forEach(r => {
+    const k = keyOf(r); let a = m.get(k);
+    if (!a) { a = { key: k, n: 0, total_rebate: 0, extra_support: 0, cash_paid: 0, cash_in: 0, payback: 0, usim_later: 0, mnp: 0, not_fixed: 0 }; m.set(k, a); }
+    ['n', 'total_rebate', 'extra_support', 'cash_paid', 'cash_in', 'payback', 'usim_later', 'mnp', 'not_fixed'].forEach(f => { a[f] += Number(r[f]) || 0; });
+  });
+  return [...m.values()];
+}
+const smCost = (month, kind) => SM.costs.filter(c => c.month === month && c.kind === kind).reduce((a, c) => a + (c.amount || 0), 0);
+async function enterSummary() {
+  if (!S.store) { toast('볼 수 있는 매장이 없습니다.'); return; }
+  if (ST.on) { if (!sDiscardOk()) return; leaveSettle(true); }
+  leaveDocs();
+  leaveCafe(); S.ch = 'all'; S.sel = null; document.body.classList.remove('chat'); render();
+  SM.on = true; $('sumBtn').textContent = '문의함';
+  ['channels', 'listPane', 'chatPane', 'cafePane'].forEach(id => $(id).classList.add('hidden'));
+  $('sumPane').classList.remove('hidden');
+  if (!SM.to) { const n = new Date(); SM.to = n.getFullYear() + '-' + pad2(n.getMonth() + 1); const f = new Date(n.getFullYear(), n.getMonth() - 2, 1); SM.from = f.getFullYear() + '-' + pad2(f.getMonth() + 1); }
+  $('sumFrom').value = SM.from; $('sumTo').value = SM.to;
+  $('sumBy').innerHTML = SM_BY.map(([k, t]) => `<button type="button" class="pill${SM.by === k ? ' on' : ''}" data-by="${k}">${t}</button>`).join('');
+  await loadSummary();
+}
+function leaveSummary() {
+  if (!SM.on) return;
+  SM.on = false; $('sumBtn').textContent = '요약'; $('sumCost').classList.add('hidden');
+  $('sumPane').classList.add('hidden');
+  ['channels', 'listPane', 'chatPane'].forEach(id => $(id).classList.remove('hidden'));
+  render();
+}
+async function loadSummary() {
+  const seq = ++SM.seq;
+  if (!SM.from || !SM.to || SM.from > SM.to) { $('sumBox').innerHTML = '<div class="empty">기간을 확인해 주세요. 시작 달이 끝 달보다 늦을 수 없습니다.</div>'; return; }
+  $('sumBox').innerHTML = '<div class="empty">불러오는 중…</div>';
+  const [a, b] = await Promise.all([
+    sb.rpc('settle_summary', { p_store: S.store, p_from: SM.from, p_to: SM.to }),
+    sb.from('settle_costs').select('id,month,kind,name,amount,sort').eq('store_id', S.store).gte('month', SM.from).lte('month', SM.to)]);
+  if (seq !== SM.seq) return;
+  if (a.error) { $('sumBox').innerHTML = '<div class="empty">요약을 불러오지 못했습니다. (요약은 대표와 매장관리자만 볼 수 있습니다)</div>'; console.warn(a.error.message); return; }
+  SM.rows = a.data || []; SM.costs = b.error ? [] : (b.data || []);
+  renderSummary();
+}
+function renderSummary() {
+  const rows = SM.rows, cls = (v) => (v < 0 ? ' neg' : '');
+  const num = (v, extra) => `<td class="${(extra || '') + cls(v)}">${v ? won(v) : ''}</td>`;
+  const storeName = (S.stores.find(s => s.id === S.store) || {}).name || '';
+  const nf = rows.reduce((a, r) => a + (Number(r.not_fixed) || 0), 0);
+  let h = `<div class="snote" style="margin-top:10px">${esc(storeName)} · ${esc(SM.from)} ~ ${esc(SM.to)} · 확정(작성 완료)한 건만 더합니다.${nf ? ` 확정 전 ${nf}건은 빠져 있습니다.` : ''}</div>`;
+  if (!rows.length) { $('sumBox').innerHTML = h + '<div class="empty">이 기간에 확정된 건이 없어요.</div>'; return; }
+  // 1) 고른 기준으로 나눈 표 (정산서 구역 합계와 같은 계산)
+  const byName = (SM_BY.find(x => x[0] === SM.by) || [])[1] || '';
+  const keyOf = SM.by === 'month' ? (r) => r.settle_month : (r) => r[SM.by] || '(없음)';
+  let groups = smAgg(rows, keyOf).filter(g => g.n > 0);
+  groups.forEach(g => { g.c = smCalc(g); });
+  groups.sort(SM.by === 'month' ? (x, y) => x.key.localeCompare(y.key) : (x, y) => y.c.sales - x.c.sales);
+  const tot = smAgg(rows, () => '합계')[0]; tot.c = smCalc(tot);
+  const maxS = Math.max(1, ...groups.map(g => Math.abs(g.c.sales)));
+  const line = (g, foot) => `<tr><td>${esc(foot ? '합계' : g.key)}</td>${num(g.n)}` +
+    `<td class="bar${cls(g.c.sales)}">${foot ? '' : `<i style="width:${Math.round(Math.abs(g.c.sales) / maxS * 100)}%"></i>`}<span>${g.c.sales ? won(g.c.sales) : ''}</span></td>` +
+    num(g.c.buy) + num(g.c.net) + num(g.c.tax) + num(g.cash_in) + num(g.payback) + num(g.c.profit, 'key') + num(g.c.per) + '</tr>';
+  h += `<h3>${esc(byName)} 매출과 순익</h3><div class="snote">총매출 = 총리베 − 추가지원금 + 유심후납 건수 × ${won(USIM_LATER)} · 총매입 = 현금완납 · 실수령액 = 총리베 − 추가지원금 − 현금완납 · 세금 = 실수령액의 10% · 순익 = 총매출 − 총매입 − 페이백 + 받은현금 − 세금 − 번호이동 건수 × ${won(MNP_FEE)}</div>
+    <table class="sum" id="sumT1"><thead><tr><th>${esc(byName.replace('별', ''))}</th><th>건수</th><th>총매출</th><th>총매입</th><th>실수령액</th><th>세금(10%)</th><th>받은현금</th><th>페이백</th><th>순익</th><th>건당 순익</th></tr></thead>
+    <tbody>${groups.map(g => line(g)).join('')}</tbody><tfoot>${line(tot, true)}</tfoot></table>`;
+  // 2) 월별 손익 (정산서 맨 윗줄과 같은 계산: 손으로 적는 비용 포함)
+  const months = smAgg(rows, r => r.settle_month).sort((x, y) => x.key.localeCompare(y.key));
+  const mline = (g) => {
+    const c = smCalc(g), usim = smCost(g.key, 'usim'), vat = smCost(g.key, 'vat'), corp = smCost(g.key, 'corptax'), opex = smCost(g.key, 'opex'), sal = smCost(g.key, 'salary');
+    const buy = c.buy + usim, np = c.sales - buy - vat - corp + g.cash_in - g.payback - opex - sal;
+    return `<tr><td>${esc(g.key)}</td>${num(g.n)}${num(c.sales)}${num(buy)}${num(vat)}${num(corp)}${num(g.cash_in)}${num(g.payback)}${num(opex)}${num(sal)}${num(np, 'key')}` +
+      `<td style="text-align:center"><button type="button" class="ed" data-cost="${esc(g.key)}">비용 적기</button></td></tr>`;
+  };
+  h += `<h3>월별 손익 (정산서 맨 윗줄과 같은 계산)</h3><div class="snote">당월순이익 = 총매출 − 총매입 − 부가세 − 법인세 + 받은현금 − 페이백 − 영업관리비 − 급여. 영업관리비·급여·부가세·법인세·유심 구매는 [비용 적기]로 달마다 적습니다. 적지 않은 달은 0으로 계산됩니다.</div>
+    <table class="sum" id="sumT2"><thead><tr><th>정산월</th><th>건수</th><th>총매출</th><th>총매입</th><th>부가세</th><th>법인세</th><th>받은현금</th><th>페이백</th><th>영업관리비</th><th>급여</th><th>당월순이익</th><th></th></tr></thead>
+    <tbody>${months.map(mline).join('')}</tbody></table>`;
+  $('sumBox').innerHTML = h;
+}
+// 달마다 적는 비용 창
+function openCost(month) {
+  const of = (kind) => SM.costs.filter(c => c.month === month && c.kind === kind).sort((a, b) => (a.sort || 0) - (b.sort || 0));
+  let opex = of('opex').map(c => [c.name, c.amount]), sal = of('salary').map(c => [c.name, c.amount]);
+  if (!opex.length) opex = SM_OPEX.map(n => [n, 0]);
+  if (!sal.length) sal = [...new Set(SM.rows.map(r => r.seller_name).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko')).map(n => [n, 0]);
+  SM.edit = { month };
+  const row = (kind, n, a) => `<div class="crow" data-kind="${kind}"><input class="nm" placeholder="이름" value="${esc(n)}"><input class="am" inputmode="numeric" placeholder="0" value="${a ? won(a) : ''}"><button type="button" data-del title="이 줄 지우기">×</button></div>`;
+  const one = (kind, label) => `<div class="crow" data-one="${kind}"><input class="nm" value="${label}" disabled><input class="am" inputmode="numeric" placeholder="0" value="${smCost(month, kind) ? won(smCost(month, kind)) : ''}"><span style="width:32px"></span></div>`;
+  $('sumCostBox').innerHTML = `<h3>${esc(month)} 비용 적기</h3><div class="snote">정산서 맨 윗줄에 손으로 적던 값입니다. 대표와 매장관리자만 보고 고칠 수 있습니다.</div>
+    <h4>영업관리비</h4><div id="cOpex">${opex.map(([n, a]) => row('opex', n, a)).join('')}</div><button type="button" class="ghost" data-add="opex">＋ 항목 추가</button>
+    <h4>급여</h4><div id="cSal">${sal.map(([n, a]) => row('salary', n, a)).join('')}</div><button type="button" class="ghost" data-add="salary">＋ 사람 추가</button>
+    <h4>세금·그 밖</h4>${one('vat', '부가세')}${one('corptax', '법인세')}${one('usim', '유심 구매 (총매입에 더함)')}
+    <div class="cact"><button type="button" class="ghost" id="cPrev">지난달 값 가져오기</button><button type="button" class="ghost" id="cCancel">닫기</button><button type="button" class="primary" id="cSave">저장</button></div>`;
+  $('sumCost').classList.remove('hidden');
+}
+async function saveCost() {
+  const month = SM.edit && SM.edit.month; if (!month) return;
+  const recs = [];
+  $('sumCostBox').querySelectorAll('.crow[data-kind]').forEach((el, i) => {
+    const name = el.querySelector('.nm').value.trim(), amount = toInt(el.querySelector('.am').value);
+    if (name && amount) recs.push({ store_id: S.store, month, kind: el.dataset.kind, name, amount, sort: i });
+  });
+  $('sumCostBox').querySelectorAll('.crow[data-one]').forEach((el) => {
+    const amount = toInt(el.querySelector('.am').value);
+    if (amount) recs.push({ store_id: S.store, month, kind: el.dataset.one, name: '', amount, sort: 0 });
+  });
+  const names = recs.map(r => r.kind + '|' + r.name);
+  if (new Set(names).size !== names.length) { toast('같은 이름이 두 번 들어가 있습니다. 이름을 다르게 적어 주세요.'); return; }
+  const del = await sb.from('settle_costs').delete().eq('store_id', S.store).eq('month', month);
+  if (del.error) { toast('저장하지 못했습니다.'); console.warn(del.error.message); return; }
+  if (recs.length) { const ins = await sb.from('settle_costs').insert(recs); if (ins.error) { toast('저장하지 못했습니다. 다시 눌러 주세요.'); console.warn(ins.error.message); return; } }
+  $('sumCost').classList.add('hidden'); toast(month + ' 비용을 저장했습니다.');
+  await loadSummary();
+}
+async function costFromPrev() {
+  const month = SM.edit && SM.edit.month; if (!month) return;
+  const d = new Date(Number(month.slice(0, 4)), Number(month.slice(5)) - 2, 1), prev = d.getFullYear() + '-' + pad2(d.getMonth() + 1);
+  const { data, error } = await sb.from('settle_costs').select('month,kind,name,amount,sort').eq('store_id', S.store).eq('month', prev);
+  if (error || !(data || []).length) { toast(prev + '에 적어 둔 비용이 없습니다.'); return; }
+  SM.costs = SM.costs.filter(c => c.month !== month).concat(data.map(c => ({ ...c, month })));
+  openCost(month); toast(prev + ' 값을 가져왔습니다. 확인하고 [저장]을 눌러 주세요.');
+}
+function initSummary() {
+  $('sumBtn').addEventListener('click', () => { if (SM.on) leaveSummary(); else enterSummary(); });
+  sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') { leaveSummary(); $('sumBtn').classList.add('hidden'); } });
+  $('sumFrom').addEventListener('change', (e) => { SM.from = e.target.value; loadSummary(); });
+  $('sumTo').addEventListener('change', (e) => { SM.to = e.target.value; loadSummary(); });
+  $('sumBy').addEventListener('click', (e) => { const b = e.target.closest('[data-by]'); if (!b) return; SM.by = b.dataset.by; $('sumBy').querySelectorAll('.pill').forEach(x => x.classList.toggle('on', x === b)); renderSummary(); });
+  $('sumBox').addEventListener('click', (e) => { const b = e.target.closest('[data-cost]'); if (b) openCost(b.dataset.cost); });
+  $('sumCost').addEventListener('click', (e) => {
+    if (e.target.id === 'sumCost' || e.target.closest('#cCancel')) { $('sumCost').classList.add('hidden'); return; }
+    if (e.target.closest('#cSave')) { saveCost(); return; }
+    if (e.target.closest('#cPrev')) { costFromPrev(); return; }
+    const del = e.target.closest('[data-del]'); if (del) { del.closest('.crow').remove(); return; }
+    const add = e.target.closest('[data-add]');
+    if (add) { const kind = add.dataset.add; $(kind === 'opex' ? 'cOpex' : 'cSal').insertAdjacentHTML('beforeend', `<div class="crow" data-kind="${kind}"><input class="nm" placeholder="이름"><input class="am" inputmode="numeric" placeholder="0"><button type="button" data-del title="이 줄 지우기">×</button></div>`); }
+  });
+  $('sumCost').addEventListener('input', (e) => { if (e.target.classList.contains('am')) { const v = toInt(e.target.value); e.target.value = v ? won(v) : (e.target.value.trim() === '-' ? '-' : ''); } });
+  $('stores').addEventListener('click', (e) => { if (SM.on && e.target.closest('[data-store]')) setTimeout(loadSummary, 0); });
 }
 // ---------- 서류조회: 대표·직원이 언제든 그때의 개통서류 사진을 찾아봄 (금액은 보여 주지 않음) ----------
 const DC = { on: false, rows: [], q: '', month: '', sel: null, url: null, zoom: 1, seq: 0 };
@@ -1279,6 +1476,7 @@ function dClose() {
 async function enterDocs() {
   if (!S.store) { toast('볼 수 있는 매장이 없습니다.'); return; }
   if (ST.on) { if (!sDiscardOk()) return; leaveSettle(true); }
+  leaveSummary();
   leaveCafe(); S.ch = 'all'; S.sel = null; document.body.classList.remove('chat'); render();
   DC.on = true; $('docBtn').textContent = '문의함';
   ['channels', 'listPane', 'chatPane', 'cafePane'].forEach(id => $(id).classList.add('hidden'));
@@ -1460,6 +1658,7 @@ function initSettle() {
 }
 try { initSettle(); } catch (e) { console.warn('정산 메뉴를 준비하지 못했습니다', e); }
 try { initDocs(); } catch (e) { console.warn('서류조회 메뉴를 준비하지 못했습니다', e); }
+try { initSummary(); } catch (e) { console.warn('요약 메뉴를 준비하지 못했습니다', e); }
 
 boot();
 }
