@@ -159,6 +159,41 @@ main{flex:1;display:flex;min-height:0}
 .irow input{border:1px solid #C9CDD3;border-radius:10px;padding:10px 12px;font-size:16px}
 .irow .in{flex:1}.irow .ia{flex:0 1 150px;text-align:right}
 .irow button{flex:none;width:44px;border:1px solid #C9CDD3;background:#fff;border-radius:10px;font-size:18px}
+.irow .in{min-width:100px}
+.irow,.prow{flex-wrap:wrap}
+.prow{display:flex;gap:8px;margin-bottom:8px}
+.prow input,.prow select,.irow select{border:1px solid #C9CDD3;border-radius:10px;padding:10px 12px;font-size:16px;background:#fff}
+.prow .pc{flex:1;min-width:160px}
+.prow button{flex:none;width:44px;border:1px solid #C9CDD3;background:#fff;border-radius:10px;font-size:18px}
+.dpick{display:flex;gap:6px;flex:0 1 262px;min-width:0}
+.irow .ia{flex:0 1 120px!important}
+.dpick select{flex:0 0 104px;padding:10px 6px!important;font-size:15px!important}
+.dpick input{flex:1;min-width:0}
+.fld .dpick{flex:none}
+@media (min-width:761px){.fld.dp{grid-column:span 2}}
+@media (max-width:760px){.sgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.fld.dp,.fld.wide{grid-column:1/-1}}
+.fld.chk{flex-direction:row;align-items:center;gap:8px;align-self:end;padding-bottom:10px}
+.fld.chk input{width:22px;height:22px;flex:none}
+.fld.chk span{font-size:15px;color:var(--ink)}
+.rowhead{display:flex;align-items:center;justify-content:space-between;margin:14px 0 6px}
+.rowhead .snote{margin:0}
+#todoPane{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;background:#fff}
+#tdBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}
+#tdBar h2{margin:0 8px 0 0;font-size:18px}
+#tdBox{flex:1;overflow-y:auto;padding:6px 16px 40px}
+.td{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line)}
+.td .tk{flex:none;font-size:12px;font-weight:700;border-radius:8px;padding:4px 8px;background:var(--blue-l);color:var(--blue-d)}
+.td .tk.addon{background:#FFF4E0;color:#9A5B00}.td .tk.promise{background:#EAF7EE;color:#1E7A3C}
+.td .tm{flex:1;min-width:0}
+.td .tm b{display:block;font-size:15px;word-break:break-all}
+.td .tm span{font-size:13px;color:var(--mute)}
+.td .tm .lnk{border:0;background:none;padding:0;color:var(--blue-d);font-weight:700;font-size:13px;text-decoration:underline}
+.td .tdd{flex:none;text-align:right;font-size:13px;color:var(--mute)}
+.td .tdd b{display:block;font-size:14px;color:var(--ink)}
+.td .tdd b.late{color:var(--red)}
+.td .tdone{flex:none;border:1px solid #C9CDD3;background:#fff;border-radius:10px;min-height:40px;padding:0 12px;font-weight:700}
+.td.done .tm b{text-decoration:line-through;color:var(--mute)}
+.nav .nb{margin-left:auto;background:var(--red);color:#fff;border-radius:999px;font-size:12px;min-width:20px;padding:1px 6px;text-align:center}
 .total{display:flex;justify-content:space-between;align-items:center;background:var(--blue-l);border-radius:12px;padding:12px 14px;font-weight:700;margin-top:6px}
 .total b{font-size:19px;color:var(--blue-d)}
 .owner{background:#FFF8E6;border:1px solid #F1DFA8;border-radius:12px;padding:12px 14px;margin-top:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
@@ -302,6 +337,8 @@ body.ssheet #sSheet{display:flex}
   .nav:only-child{grid-column:span 6}
   .nav:first-child:nth-last-child(4),.nav:first-child:nth-last-child(4)~.nav{grid-column:span 3}
   .nav:first-child:nth-last-child(5)~.nav:nth-child(n+4){grid-column:span 3}
+  .nav .nb{margin-left:2px}
+  .td{flex-wrap:wrap}.td .tm{flex:1 1 60%}
   #app>header{grid-column:1;grid-row:2}
   #app>#channels{grid-column:1;grid-row:3}
   #app>main{grid-column:1;grid-row:4}
@@ -420,6 +457,10 @@ body.ssheet #sSheet{display:flex}
         <div id="sSheetTools"></div>
         <div id="sSheetBox"></div>
       </div>
+    </section>
+    <section id="todoPane" class="hidden" aria-label="오늘의 할일">
+      <div id="tdBar"><h2>오늘의 할일</h2><span id="tdTabs" style="display:flex;gap:6px;flex-wrap:wrap"></span></div>
+      <div id="tdBox"></div>
     </section>
     <section id="sumPane" class="hidden" aria-label="정산 요약">
       <div id="sumBar">
@@ -816,13 +857,27 @@ if (desk && desk.info) desk.info().then(i => { if (i && i.zoom && !store('maetok
 // ---------- 정산 (시험 중) ----------
 // [정산] 단추는 대표 계정, 또는 주소 끝에 ?settle=1 을 붙여 한 번 연 기기에서만 보임. ?settle=0 으로 다시 숨김.
 // 금액(리베이트·추가지원금·현금완납·받은현금·페이백)은 서버가 대표와 그 건을 쓴 직원에게만 내려 줌.
-const ST = { on: false, me: null, owner: false, myName: '', rows: [], money: {}, sel: null, cur: null, items: [], q: '', month: '', vendors: [], photoUrl: null, dirty: false, busy: false };
+const ST = { on: false, me: null, owner: false, myName: '', rows: [], money: {}, sel: null, cur: null, items: [], promises: [], v2: false, q: '', month: '', vendors: [], photoUrl: null, dirty: false, busy: false };
 const S_STATUS = { uploaded: '작성 중', autofilled: '자동 입력됨', done: '작성 완료', confirmed: '관리자 확인' };
 const S_CARRIERS = ['SK', 'KT', 'LG', '알뜰'];
 const DOC_SERVER = 'https://seoryu.ddareung.com'; // 개통서류 사진을 받아 보관·판독하는 서버 (사진은 그 PC 밖으로 나가지 않음)
 const sFixed = (r) => r.status === 'done' || r.status === 'confirmed'; // 확정된 건 = 작성 완료 이상. 월정산(정산서·합계)에는 확정된 건만 들어감
 const S_PLANS = ['베스트109', '베스트89', '라이트79', '라이트69', '라이트59', '라이트55', '라이트49', '라이트45', '라이트39', 'T플랜 세이브', 'T플랜 시니어 세이브', 'ZEM플랜 베스트', 'ZEM플랜 스마트', '워치'];
 const S_ITEMS = ['올케어', '마이스마트콜', '우주', '보험', 'V컬러링', '교보', '필수팩', '그레이드', '별도구두', '스팟추가', '유통망추가', 'MNP추가', '제휴카드추가', '부가차감', '추지미적용 차감'];
+const S_INFLOW = ['내방', '지인소개', '단골', '당근', '카카오톡'];
+const S_PRESET = [['', '직접 입력'], ['D94', 'D+94'], ['D125', 'D+125'], ['D185', 'D+185'], ['M3', 'M+3'], ['M4', 'M+4']];
+// 개통일 기준 날짜: D+94 = 개통일에서 94일 뒤, M+3 = 개통한 달에서 3개월 뒤 같은 날(그 달에 그 날이 없으면 말일)
+function sPresetDate(open, p) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(open || ''), k = /^([DM])(\d+)$/.exec(p || '');
+  if (!m || !k) return '';
+  const y = +m[1], mo = +m[2] - 1, d = +m[3], n = +k[2];
+  if (k[1] === 'D') return ymd(new Date(y, mo, d + n));
+  const last = new Date(y, mo + n + 1, 0).getDate();
+  return ymd(new Date(y, mo + n, Math.min(d, last)));
+}
+function sDatePick(attr, val, dis) {
+  return `<span class="dpick"><select data-preset aria-label="날짜 빨리 고르기"${dis}>${S_PRESET.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select><input type="date" ${attr} value="${esc(val || '')}"${dis}></span>`;
+}
 const won = (n) => (Number(n) || 0).toLocaleString('ko-KR');
 const toInt = (v) => { const n = parseInt(String(v ?? '').replace(/[^\d-]/g, ''), 10); return Number.isFinite(n) ? n : 0; };
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -855,7 +910,7 @@ function sDiscardOk() {
 }
 function sClose() {
   if (ST.photoUrl) { URL.revokeObjectURL(ST.photoUrl); ST.photoUrl = null; }
-  ST.sel = null; ST.cur = null; ST.items = []; ST.dirty = false;
+  ST.sel = null; ST.cur = null; ST.items = []; ST.promises = []; ST.dirty = false;
   document.body.classList.remove('sform');
   $('sForm').innerHTML = '<div class="empty">왼쪽에서 건을 고르거나, 개통서류를 올려 새로 쓰세요.</div>';
   if (typeof navSync === 'function') navSync();
@@ -863,7 +918,7 @@ function sClose() {
 
 async function enterSettle() {
   if (!S.store) { toast('볼 수 있는 매장이 없습니다.'); return; }
-  leaveDocs(); leaveSummary();
+  leaveDocs(); leaveSummary(); leaveTodo();
   leaveCafe(); S.ch = 'all'; S.sel = null; document.body.classList.remove('chat'); render();
   ST.on = true; $('settleBtn').textContent = '문의함';
   ['channels', 'listPane', 'chatPane', 'cafePane'].forEach(id => $(id).classList.add('hidden'));
@@ -896,6 +951,8 @@ async function loadSettleMe() {
   const { data: v } = await sb.from('settle_vendors').select('name,sort,active').order('sort');
   ST.vendors = (v || []).filter(x => x.active).map(x => x.name);
   $('dlVendors').innerHTML = ST.vendors.map(n => `<option value="${esc(n)}">`).join('');
+  // 새 칸(생년월일·유입경로·출고가·요금제 변경일 등)이 서버에 만들어져 있는지. 없으면 예전 칸만 씀
+  try { const t = await sb.from('settle_cases_v').select('plan_change_date').limit(1); ST.v2 = !t.error; } catch (e) { ST.v2 = false; }
 }
 async function sMoneyFor(ids) {
   const out = {};
@@ -924,6 +981,7 @@ async function loadSettle() {
   const money = await sMoneyFor(rows.map(r => r.id));
   if (seq !== loadSettle.seq) return;
   ST.rows = rows; ST.money = money;
+  { const dl = $('dlPolicy'); if (dl) dl.innerHTML = [...new Set(rows.map(r => r.base_policy).filter(Boolean))].slice(0, 60).map(n => `<option value="${esc(n)}">`).join(''); }
   renderSettleList();
 }
 function renderSettleList() {
@@ -958,9 +1016,11 @@ async function openCase(id) {
   if (sCanMoney(c)) {
     const m = (await sMoneyFor([id]))[id] || {};
     ['base_rebate', 'extra_support', 'cash_paid', 'cash_in', 'payback'].forEach(k => { c[k] = m[k] || 0; });
-    const { data: it } = await sb.from('settle_items').select('name,amount,sort').eq('case_id', id).order('sort');
+    const { data: it } = await sb.from('settle_items').select(ST.v2 ? 'id,name,amount,sort,end_date' : 'name,amount,sort').eq('case_id', id).order('sort');
     ST.items = it || [];
   }
+  ST.promises = [];
+  if (ST.v2) { const { data: pr } = await sb.from('settle_promises').select('id,content,due_date,sort').eq('case_id', id).order('sort'); ST.promises = pr || []; }
   const keep = ST.photoUrl && ST.cur && ST.cur.photo_path && ST.cur.photo_path === c.photo_path; // 방금 올린 사진이면 그대로 씀
   if (ST.photoUrl && !keep) { URL.revokeObjectURL(ST.photoUrl); ST.photoUrl = null; }
   ST.sel = id; ST.cur = c; ST.dirty = false;
@@ -1009,15 +1069,18 @@ function sPhotoBox() { const b = $('sPhotoBox'); if (b && ST.cur) b.innerHTML = 
 // 화면에 적어 둔 값을 ST.cur 로 옮김 (판독 결과를 채우느라 화면을 다시 그릴 때 적던 내용이 사라지지 않게)
 function sSyncForm() {
   const c = ST.cur; if (!c || !$('sForm').querySelector('[data-f]')) return;
-  const { o, items } = sCollect();
-  const M = ['base_rebate', 'extra_support', 'cash_paid', 'cash_in', 'payback'];
+  const { o, items, promises } = sCollect();
+  const M = ['base_rebate', 'extra_support', 'cash_paid', 'cash_in', 'payback', 'factory_price', 'card_support', 'usim_fee'];
+  const YN = (v) => (v === 'y' ? true : v === 'n' ? false : null);
   Object.keys(o).forEach(k => {
-    if (k === 'bundled') c.bundled = o.bundled === 'y' ? true : o.bundled === 'n' ? false : null;
+    if (k === 'bundled' || k === 'card_applied') c[k] = YN(o[k]);
+    else if (k === 'is_corp') c[k] = o[k] === 'y';
     else if (M.includes(k)) c[k] = toInt(o[k]);
     else if (k === 'customer_phone') c[k] = String(o[k] || '').replace(/\D/g, '') || null;
     else c[k] = o[k] === '' ? null : o[k];
   });
   if ($('sItems')) ST.items = items;
+  if ($('sProms')) ST.promises = promises;
 }
 // 판독 결과를 빈 칸에만 채움. 직원이 이미 적은 칸은 건드리지 않음
 function sApplyAuto(c, r) {
@@ -1033,6 +1096,7 @@ function sApplyAuto(c, r) {
   set('model', r.모델명);
   set('plan', r.요금제);
   if (r.추가지원금 > 0) set('extra_support', r.추가지원금);
+  if (ST.v2 && r.출고가 > 0) set('factory_price', r.출고가);
   (r.확인필요 || []).forEach(w => warn.push(w));
   if (!r.모델명 && (r.모델후보 || []).length) warn.push('기종 후보: ' + r.모델후보.join(' / ') + ' — 맞는 것을 적어 주세요.');
   if (!c.join_type) warn.push('가입 유형을 읽지 못했습니다. 직접 골라 주세요.');
@@ -1071,7 +1135,8 @@ function newCase(file) {
   ST.photoUrl = file ? URL.createObjectURL(file) : null;
   ST.sel = null; ST.items = []; ST.dirty = !!file;
   ST.cur = { _new: true, id: null, store_id: S.store, status: 'uploaded', created_by: ST.me, seller_name: ST.myName, open_date: ymd(new Date()), recv_date: ymd(new Date()), settle_month: ST.month || ymd(new Date()).slice(0, 7), channel: 'store', auto_fields: {}, // 접수일은 작성한 날로 미리 채움
-             base_rebate: 0, extra_support: 0, cash_paid: 0, cash_in: 0, payback: 0 };
+             base_rebate: 0, extra_support: 0, cash_paid: 0, cash_in: 0, payback: 0, factory_price: 0, card_support: 0, is_corp: false };
+  ST.promises = [];
   renderSettleList(); renderSettleForm();
   document.body.classList.add('sform');
   navSync();
@@ -1096,59 +1161,87 @@ function sField(c, key, label, o) {
   return `<label class="fld${o.wide ? ' wide' : ''}${auto}"><span>${esc(label)}</span>${input}</label>`;
 }
 function sItemRow(i, dis) {
-  return `<div class="irow"><input class="in" type="text" list="dlItems" placeholder="항목 이름 (예: 올케어)" value="${esc(i ? i.name : '')}"${dis}>
-    <input class="ia num" type="text" inputmode="numeric" placeholder="금액 (차감은 -)" value="${i && i.amount ? esc(won(i.amount)) : ''}"${dis}>
-    <button type="button" data-item-del="1" aria-label="이 항목 지우기"${dis}>✕</button></div>`;
+  return `<div class="irow" data-id="${esc(i && i.id ? i.id : newId())}"><input class="in" type="text" list="dlItems" placeholder="부가서비스 이름 (예: 올케어)" value="${esc(i ? i.name : '')}"${dis}>
+    <input class="ia num" type="text" inputmode="numeric" placeholder="지원금 (차감은 -)" value="${i && i.amount ? esc(won(i.amount)) : ''}"${dis}>
+    ${ST.v2 ? sDatePick('class="ie" aria-label="해지 가능일" title="해지 가능일"', i && i.end_date, dis) : ''}
+    <button type="button" data-item-del="1" aria-label="이 줄 지우기"${dis}>✕</button></div>`;
+}
+function sPromRow(p, dis) {
+  return `<div class="prow" data-id="${esc(p && p.id ? p.id : newId())}"><input class="pc" type="text" placeholder="고객과 약속한 내용" value="${esc(p ? p.content : '')}"${dis}>
+    ${sDatePick('class="pd" aria-label="연락할 날" title="연락할 날"', p && p.due_date, dis)}
+    <button type="button" data-prom-del="1" aria-label="이 줄 지우기"${dis}>✕</button></div>`;
 }
 function renderSettleForm() {
   const c = ST.cur; if (!c) return;
-  const edit = c._new || sCanEdit(c), money = c._new || sCanMoney(c);
-  const D = { disabled: !edit };
+  const edit = c._new || sCanEdit(c), money = c._new || sCanMoney(c), v2 = ST.v2;
+  const D = { disabled: !edit }, dis = edit ? '' : ' disabled';
   const storeName = (S.stores.find(s => s.id === c.store_id) || {}).name || '';
   const sel = (arr) => [['', '고르세요'], ...arr.map(x => Array.isArray(x) ? x : [x, x])];
-  const bundled = c.bundled == null ? '' : (c.bundled ? 'y' : 'n');
+  const yn = (v) => (v == null ? '' : (v ? 'y' : 'n'));
   let h = `<div class="shead"><button id="sBack" type="button" aria-label="목록으로">‹</button>
-    <h2>${c._new ? '새 개통 건' : esc(c.customer_name || '(이름 없음)')}</h2>
+    <h2>${c._new ? '신규 개통 등록' : esc(c.customer_name || '(이름 없음)')}</h2>
     <span class="st ${esc(c.status)}">${esc(S_STATUS[c.status] || c.status)}</span><span class="chip store-chip">${esc(storeName)}</span></div>`;
   h += `<div id="sPhotoBox">${sPhotoHtml(c)}</div>`;
-  h += `<h3>기본사항</h3><div class="sgrid">` +
+  // 1) 고객정보
+  h += `<h3>고객정보</h3><div class="sgrid">` +
+    sField(c, 'seller_name', '판매자', { disabled: !edit || !ST.owner }) +
+    sField(c, 'customer_name', '고객명 *', D) +
+    sField({ ...c, customer_phone: fmtPhone(c.customer_phone) }, 'customer_phone', '연락처', { ...D, type: 'tel', mode: 'tel' });
+  if (v2) h += sField(c, 'birth', '생년월일 (예: 900101)', { ...D, mode: 'numeric' }) +
+    `<label class="fld chk"><input type="checkbox" data-f="is_corp"${c.is_corp ? ' checked' : ''}${dis}><span>법인 개통</span></label>` +
+    sField(c, 'inflow', '유입경로', { ...D, options: [['', '선택안함'], ...S_INFLOW.map(x => [x, x])] });
+  h += `</div>`;
+  // 2) 개통정보
+  h += `<h3>개통정보</h3><div class="sgrid">` +
     sField(c, 'settle_month', '정산월', { ...D, type: 'month' }) +
-    sField(c, 'open_date', '개통일', { ...D, type: 'date' }) +
-    sField(c, 'customer_name', '고객명', D) +
+    sField(c, 'open_date', '개통일 *', { ...D, type: 'date' }) +
+    sField(c, 'recv_date', '접수일', { ...D, type: 'date' }) +
     sField(c, 'carrier', '통신사', { ...D, list: 'dlCarriers' }) +
-    sField(c, 'join_type', '가입 유형', { ...D, options: sel(['신규', '번호이동', '기기변경']) }) +
+    sField(c, 'vendor', '거래처 *', { ...D, list: 'dlVendors' }) +
+    sField(c, 'join_type', '가입 유형 *', { ...D, options: sel(['신규', '번호이동', '기기변경']) }) +
+    sField(c, 'prev_carrier', '이전 통신사 (번호이동)', D) +
     sField(c, 'contract', '공시/선약', { ...D, options: sel(['공시', '선약12', '선약24']) }) +
     sField(c, 'model', '기종', D) +
-    sField(c, 'plan', '요금제', { ...D, list: 'dlPlans' }) + `</div>`;
-  h += `<h3>건 정보</h3><div class="sgrid">` +
-    sField({ ...c, customer_phone: fmtPhone(c.customer_phone) }, 'customer_phone', '연락처', { ...D, type: 'tel', mode: 'tel' }) +
-    sField(c, 'vendor', '거래처', { ...D, list: 'dlVendors' }) +
     sField(c, 'serial_no', '일련번호', D) +
-    sField(c, 'usim', '유심', { ...D, options: sel(['비구매', '유심후납']) }) +
-    sField(c, 'recv_date', '접수일', { ...D, type: 'date' }) +
-    sField(c, 'prev_carrier', '이전 통신사 (번호이동)', D) +
-    sField({ bundled }, 'bundled', '결합', { ...D, options: sel([['y', '결합'], ['n', '미결합']]) }) +
-    sField(c, 'seller_name', '판매자 (작성자)', { disabled: !edit || !ST.owner }) + `</div>`;
+    sField(c, 'plan', '요금제', { ...D, list: 'dlPlans' });
+  if (v2) h += `<label class="fld dp"><span>요금제 변경할 날짜 (개통일 기준)</span>${sDatePick('data-f="plan_change_date"', c.plan_change_date, dis)}</label>` +
+    sField(c, 'install', '완납/할부', { ...D, options: sel(['완납', '할부12', '할부24', '할부36']) });
+  h += sField(c, 'usim', '유심', { ...D, options: sel(['비구매', '유심후납']) });
+  if (v2) h += sField(c, 'usim_fee', '유심비 (후납일 때)', { disabled: !edit || c.usim !== '유심후납', money: true });
+  h += sField({ bundled: yn(c.bundled) }, 'bundled', '결합', { ...D, options: sel([['y', '결합'], ['n', '미결합']]) });
+  if (v2) h += sField({ card_applied: yn(c.card_applied) }, 'card_applied', '제휴카드', { ...D, options: sel([['y', '신청'], ['n', '미신청']]) }) +
+    sField(c, 'card_support', '제휴카드 지원금', { ...D, money: true });
+  h += `</div>`;
+  // 3) 금액정보
+  h += `<h3>금액정보</h3><div class="sgrid">` + (v2 ? sField(c, 'factory_price', '출고가', { ...D, money: true }) : '');
+  if (money) h +=
+    sField(c, 'extra_support', '추가지원금', { ...D, money: true }) +
+    sField(c, 'cash_paid', '현금완납', { ...D, money: true }) +
+    sField(c, 'cash_in', '받은현금', { ...D, money: true }) +
+    sField(c, 'cash_in_where', '받은 곳', D) +
+    sField(c, 'depositor', '입금자', D) +
+    sField(c, 'payback', '페이백', { ...D, money: true }) +
+    sField(c, 'payback_where', '페이백 지급 방법', { ...D, options: sel(['현금지급', '계좌이체']) });
+  h += `</div>`;
+  // 4) 리베이트
   if (money) {
-    const dis = edit ? '' : ' disabled';
-    h += `<h3>리베이트</h3><div class="sgrid">` + sField(c, 'base_rebate', '액면 (기본 리베이트)', { ...D, money: true }) + `</div>
-      <div class="snote" style="margin:10px 0 6px">부가 항목 (차감은 금액 앞에 - 를 붙이세요)</div>
+    h += `<h3>리베이트</h3><div class="sgrid">` +
+      (v2 ? sField(c, 'base_policy', '기본 리베이트 정책명', { ...D, list: 'dlPolicy' }) : '') +
+      sField(c, 'base_rebate', '기본 리베이트 금액', { ...D, money: true }) + `</div>
+      <div class="rowhead"><span class="snote">부가서비스 — 이름 · 지원금(차감은 -)${v2 ? ' · 해지 가능일' : ''}</span>${edit ? '<button class="ghost" id="sItemAdd" type="button">＋ 항목 추가</button>' : ''}</div>
       <div id="sItems">${ST.items.map(i => sItemRow(i, dis)).join('')}</div>
-      ${edit ? '<button class="ghost" id="sItemAdd" type="button">＋ 부가 항목 추가</button>' : ''}
-      <div class="total"><span>총리베 (액면 + 부가 항목)</span><b id="sTotal">0</b></div>`;
-    h += `<h3>그 밖의 돈</h3><div class="sgrid">` +
-      sField(c, 'extra_support', '추가지원금', { ...D, money: true }) +
-      sField(c, 'cash_paid', '현금완납', { ...D, money: true }) +
-      sField(c, 'cash_in', '받은현금', { ...D, money: true }) +
-      sField(c, 'cash_in_where', '받은 곳', D) +
-      sField(c, 'depositor', '입금자', D) +
-      sField(c, 'payback', '페이백', { ...D, money: true }) +
-      sField(c, 'payback_where', '페이백 준 곳', D) + `</div>`;
+      <div class="total"><span>총리베 (기본 리베이트 + 부가서비스)</span><b id="sTotal">0</b></div>`;
     if (ST.owner) h += `<div class="owner" id="sOwner"></div>`;
   } else {
-    h += `<div class="snote" style="margin-top:18px">금액은 이 건을 쓴 직원과 대표·매장관리자만 볼 수 있습니다.</div>`;
+    h += `<div class="snote" style="margin-top:18px">금액은 이 건을 쓴 직원과 대표·매장관리자만 여기서 고칠 수 있습니다.</div>`;
   }
-  h += `<h3>메모</h3><div class="sgrid">` + sField(c, 'memo', '메모', { ...D, area: true, wide: true }) + `</div>`;
+  // 5) 고객 약속
+  if (v2) h += `<h3>고객 약속 (할일에 등록)</h3>
+    <div class="rowhead"><span class="snote">약속한 내용과 연락할 날을 적으면 [오늘의 할일]에 뜹니다.</span>${edit ? '<button class="ghost" id="sPromAdd" type="button">＋ 항목 추가</button>' : ''}</div>
+    <div id="sProms">${ST.promises.map(p => sPromRow(p, dis)).join('')}</div>`;
+  // 6) 상담메모
+  h += `<h3>상담메모</h3><div class="sgrid">` + sField(c, 'memo', '나중에 문의가 왔을 때 볼 내용을 적어 두세요', { ...D, area: true, wide: true }) + `</div>`;
+  if (!v2 && ST.owner) h += `<div class="snote">생년월일·유입경로·출고가·요금제 변경일·고객 약속 칸은 Supabase에 011번 SQL을 실행한 뒤부터 나옵니다.</div>`;
   h += '<div class="sact">';
   if (edit) {
     h += `<button class="ghost" type="button" data-save="">임시 저장</button>`;
@@ -1161,14 +1254,16 @@ function renderSettleForm() {
   h += '</div>';
   if (!edit) h += `<div class="snote">${c.status === 'confirmed' && c.created_by === ST.me ? '관리자가 확인한 건이라 더 고칠 수 없습니다.' : '다른 직원이 쓴 건이라 볼 수만 있습니다.'}</div>`;
   $('sForm').innerHTML = h;
+  const ta = $('sForm').querySelector('textarea[data-f="memo"]'); if (ta) ta.rows = 4;
   $('sForm').scrollTop = 0;
   sRecalc();
 }
 function sCollect() {
   const o = {};
-  $('sForm').querySelectorAll('[data-f]').forEach(el => { o[el.dataset.f] = el.value; });
-  const items = [...$('sForm').querySelectorAll('.irow')].map(r => ({ name: r.querySelector('.in').value.trim(), amount: toInt(r.querySelector('.ia').value) })).filter(i => i.name || i.amount);
-  return { o, items };
+  $('sForm').querySelectorAll('[data-f]').forEach(el => { o[el.dataset.f] = el.type === 'checkbox' ? (el.checked ? 'y' : '') : el.value; });
+  const items = [...$('sForm').querySelectorAll('.irow')].map(r => ({ id: r.dataset.id, name: r.querySelector('.in').value.trim(), amount: toInt(r.querySelector('.ia').value), end_date: (r.querySelector('.ie') || {}).value || null })).filter(i => i.name || i.amount);
+  const promises = [...$('sForm').querySelectorAll('.prow')].map(r => ({ id: r.dataset.id, content: r.querySelector('.pc').value.trim(), due_date: r.querySelector('.pd').value || null })).filter(x => x.content || x.due_date);
+  return { o, items, promises };
 }
 function sRecalc() {
   const el = $('sTotal'); if (!el) return;
@@ -1181,18 +1276,29 @@ function sRecalc() {
 async function saveCase(nextStatus) {
   const c = ST.cur; if (!c || ST.busy) return;
   if (c._reading) { toast('사진을 읽는 중입니다. 끝난 뒤에 저장해 주세요.'); return; }
-  const { o, items } = sCollect();
-  if (nextStatus === 'done' && !sFixed(c) && !String(o.join_type || '').trim()) { toast('가입 유형(신규/번호이동/기기변경)을 골라야 확정할 수 있습니다.'); return; }
-  const money = c._new || sCanMoney(c);
-  if (money && items.some(i => !i.name)) { toast('부가 항목 이름을 적어 주세요.'); return; }
+  const { o, items, promises } = sCollect();
+  const has = (k) => String(o[k] || '').trim() !== '';
+  if (nextStatus === 'done' && !sFixed(c)) {
+    const miss = [['customer_name', '고객명'], ['open_date', '개통일'], ['vendor', '거래처'], ['join_type', '가입 유형']].filter(([k]) => !has(k)).map(x => x[1]);
+    if (miss.length) { toast(miss.join(', ') + '을(를) 적어야 확정할 수 있습니다.'); return; }
+  }
+  const money = c._new || sCanMoney(c), v2 = ST.v2;
+  if (money && items.some(i => !i.name)) { toast('부가서비스 이름을 적어 주세요.'); return; }
+  if (v2 && promises.some(x => !x.content)) { toast('고객 약속 내용을 적어 주세요.'); return; }
   const txt = (k) => { const v = String(o[k] ?? '').trim(); return v === '' ? null : v; };
+  const YN = (v) => (v === 'y' ? true : v === 'n' ? false : null);
   const phone = String(o.customer_phone || '').replace(/\D/g, '');
   const rec = { settle_month: /^\d{4}-\d{2}$/.test(o.settle_month || '') ? o.settle_month : null, open_date: txt('open_date'), customer_name: txt('customer_name'), carrier: txt('carrier'), join_type: txt('join_type'), contract: txt('contract'),
     model: txt('model'), plan: txt('plan'), customer_phone: phone || null, vendor: txt('vendor'), serial_no: txt('serial_no'), usim: txt('usim'),
-    channel: c.channel || 'store', recv_date: txt('recv_date'), // 판매 경로 칸은 없앰(전건 매장 판매) prev_carrier: txt('prev_carrier'), bundled: o.bundled === 'y' ? true : o.bundled === 'n' ? false : null,
+    channel: c.channel || 'store', recv_date: txt('recv_date'),
+    prev_carrier: txt('prev_carrier'), bundled: YN(o.bundled),
     seller_name: txt('seller_name'), memo: txt('memo') };
+  if (v2) Object.assign(rec, { birth: String(o.birth || '').replace(/\D/g, '') || null, is_corp: o.is_corp === 'y', inflow: txt('inflow'), install: txt('install'),
+    usim_fee: o.usim === '유심후납' && toInt(o.usim_fee) ? toInt(o.usim_fee) : null, card_applied: YN(o.card_applied), card_support: toInt(o.card_support),
+    factory_price: toInt(o.factory_price), plan_change_date: txt('plan_change_date') });
   if (money) Object.assign(rec, { base_rebate: toInt(o.base_rebate), extra_support: toInt(o.extra_support), cash_paid: toInt(o.cash_paid), cash_in: toInt(o.cash_in), payback: toInt(o.payback),
     cash_in_where: txt('cash_in_where'), depositor: txt('depositor'), payback_where: txt('payback_where') });
+  if (money && v2) rec.base_policy = txt('base_policy');
   if (nextStatus) rec.status = nextStatus;
   else if (c._new && c.status === 'autofilled') rec.status = 'autofilled';
   if (c.photo_path) rec.photo_path = c.photo_path;
@@ -1205,7 +1311,12 @@ async function saveCase(nextStatus) {
     else ({ error: err } = await sb.from('settle_cases').update(rec).eq('id', id));
     if (!err && money) {
       ({ error: err } = await sb.from('settle_items').delete().eq('case_id', id));
-      if (!err && items.length) ({ error: err } = await sb.from('settle_items').insert(items.map((i, n) => ({ case_id: id, name: i.name, amount: i.amount, sort: n }))));
+      // 줄의 번호(id)를 그대로 두어야 [오늘의 할일]의 완료 표시가 저장할 때마다 풀리지 않음
+      if (!err && items.length) ({ error: err } = await sb.from('settle_items').insert(items.map((i, n) => v2 ? { id: i.id, case_id: id, name: i.name, amount: i.amount, sort: n, end_date: i.end_date } : { case_id: id, name: i.name, amount: i.amount, sort: n })));
+    }
+    if (!err && v2) {
+      ({ error: err } = await sb.from('settle_promises').delete().eq('case_id', id));
+      if (!err && promises.length) ({ error: err } = await sb.from('settle_promises').insert(promises.map((x, n) => ({ id: x.id, case_id: id, content: x.content, due_date: x.due_date, sort: n }))));
     }
   } catch (e) { err = e; }
   ST.busy = false;
@@ -1220,6 +1331,7 @@ async function saveCase(nextStatus) {
   toast(nextStatus === 'done' ? '확정했습니다. 월정산에 들어갑니다.' : nextStatus === 'confirmed' ? '확인 표시를 했습니다.' : '저장했습니다.');
   await loadSettle();
   await openCase(id);
+  if (typeof todoCount === 'function') todoCount();
 }
 async function deleteCase() {
   const c = ST.cur; if (!c || c._new || !ST.owner) return;
@@ -1384,7 +1496,7 @@ const smCost = (month, kind) => SM.costs.filter(c => c.month === month && c.kind
 async function enterSummary() {
   if (!S.store) { toast('볼 수 있는 매장이 없습니다.'); return; }
   if (ST.on) { if (!sDiscardOk()) return; leaveSettle(true); }
-  leaveDocs();
+  leaveDocs(); leaveTodo();
   leaveCafe(); S.ch = 'all'; S.sel = null; document.body.classList.remove('chat'); render();
   SM.on = true; $('sumBtn').textContent = '문의함';
   ['channels', 'listPane', 'chatPane', 'cafePane'].forEach(id => $(id).classList.add('hidden'));
@@ -1408,6 +1520,11 @@ async function loadSummary() {
   const [a, b] = await Promise.all([
     sb.rpc('settle_summary', { p_store: S.store, p_from: SM.from, p_to: SM.to }),
     sb.from('settle_costs').select('id,month,kind,name,amount,sort').eq('store_id', S.store).gte('month', SM.from).lte('month', SM.to)]);
+  SM.inflow = [];
+  try { // 유입경로별 건수 (확정한 건만). 011번 SQL 전이면 건너뜀
+    const c = await sb.from('settle_cases_v').select('inflow,status').eq('store_id', S.store).gte('settle_month', SM.from).lte('settle_month', SM.to).not('inflow', 'is', null).limit(1000);
+    if (!c.error) { const m = new Map(); (c.data || []).filter(r => r.inflow && sFixed(r)).forEach(r => m.set(r.inflow, (m.get(r.inflow) || 0) + 1)); SM.inflow = [...m.entries()].sort((a, b) => b[1] - a[1]); }
+  } catch (e) {}
   if (seq !== SM.seq) return;
   if (a.error) { $('sumBox').innerHTML = '<div class="empty">실적을 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요. 계속 안 되면 관리자에게 알려 주세요.</div>'; console.warn(a.error.message); return; }
   SM.rows = a.data || []; SM.costs = b.error ? [] : (b.data || []);
@@ -1419,6 +1536,7 @@ function renderSummary() {
   const storeName = (S.stores.find(s => s.id === S.store) || {}).name || '';
   const nf = rows.reduce((a, r) => a + (Number(r.not_fixed) || 0), 0);
   let h = `<div class="snote" style="margin-top:10px">${esc(storeName)} · ${esc(SM.from)} ~ ${esc(SM.to)} · 확정(작성 완료)한 건만 더합니다.${nf ? ` 확정 전 ${nf}건은 빠져 있습니다.` : ''}</div>`;
+  if ((SM.inflow || []).length) h += `<div class="snote" style="margin-top:6px">유입경로(적은 건만): ${SM.inflow.map(([k, n]) => `${esc(k)} <b>${n}</b>`).join(' · ')}</div>`;
   if (!rows.length) { $('sumBox').innerHTML = h + '<div class="empty">이 기간에 확정된 건이 없어요.</div>'; return; }
   // 1) 고른 기준으로 나눈 표 (정산서 구역 합계와 같은 계산)
   const byName = (SM_BY.find(x => x[0] === SM.by) || [])[1] || '';
@@ -1530,7 +1648,7 @@ function dSetRange(k) {
 async function enterDocs() {
   if (!S.store) { toast('볼 수 있는 매장이 없습니다.'); return; }
   if (ST.on) { if (!sDiscardOk()) return; leaveSettle(true); }
-  leaveSummary();
+  leaveSummary(); leaveTodo();
   leaveCafe(); S.ch = 'all'; S.sel = null; document.body.classList.remove('chat'); render();
   DC.on = true; $('docBtn').textContent = '문의함';
   ['channels', 'listPane', 'chatPane', 'cafePane'].forEach(id => $(id).classList.add('hidden'));
@@ -1549,7 +1667,7 @@ function leaveDocs() {
 }
 async function loadDocs() {
   const seq = ++DC.seq;
-  let qy = sb.from('settle_cases_v').select(D_COLS).eq('store_id', S.store).order('created_at', { ascending: false }).limit(300);
+  let qy = sb.from('settle_cases_v').select('*').eq('store_id', S.store).order('created_at', { ascending: false }).limit(300);
   const t = DC.q.replace(/[,.:()%*\\"']/g, ' ').replace(/\s+/g, ' ').trim();
   if (t) {
     const parts = ['customer_name', 'model', 'serial_no', 'vendor', 'seller_name'].map(f => `${f}.ilike.*${t}*`);
@@ -1585,12 +1703,20 @@ async function openDoc(id) {
   r._money = undefined; r._items = [];
   renderDocList(); renderDocView(r);
   document.body.classList.add('dview');
-  // 금액은 권한이 있는 건만 서버가 돌려줌 (대표·매장관리자는 모두, 직원은 자기가 쓴 건)
+  // 상담할 때 보도록, 매장 직원이면 그 매장 건의 입력 금액·부가서비스·고객 약속을 모두 봄 (실수령액·마진·실마진은 여기서 보여 주지 않음)
   (async () => {
-    const m = (await sMoneyFor([id]))[id] || null; let items = [];
-    if (m) { const { data: it } = await sb.from('settle_items').select('name,amount,sort').eq('case_id', id).order('sort'); items = it || []; }
+    let m = null, items = [], proms = [];
+    if (ST.v2) {
+      const { data: d, error } = await sb.rpc('settle_case_detail', { p_id: id });
+      if (!error && d && d.base_rebate != null) { m = { ...d, total_rebate: (d.base_rebate || 0) + (d.items_total || 0) }; items = d.items || []; }
+      const { data: pr } = await sb.from('settle_promises').select('content,due_date,sort').eq('case_id', id).order('sort'); proms = pr || [];
+    }
+    if (!m) { // 011번 SQL 전: 예전처럼 쓴 직원과 대표·매장관리자만
+      m = (await sMoneyFor([id]))[id] || null;
+      if (m) { const { data: it } = await sb.from('settle_items').select('name,amount,sort').eq('case_id', id).order('sort'); items = it || []; }
+    }
     if (DC.sel !== id) return;
-    r._money = m; r._items = items; renderDocView(r);
+    r._money = m; r._items = items; r._proms = proms; renderDocView(r);
   })();
   if (!r.photo_path) return;
   try {
@@ -1608,28 +1734,34 @@ async function openDoc(id) {
 function renderDocView(r) {
   const cell = (k, v) => `<div><span>${esc(k)}</span><b>${esc(v == null || v === '' ? '-' : v)}</b></div>`;
   const mc = (k, v, key) => `<div${key ? ' class="k"' : ''}><span>${esc(k)}</span><b style="${v < 0 ? 'color:var(--red)' : ''}">${won(v)}</b></div>`;
+  const yn = (v, a, b) => (v == null ? '' : (v ? a : b));
   let h = `<div class="shead"><button id="dBack" type="button" aria-label="목록으로">‹</button><h2>${esc(r.customer_name || '(이름 없음)')}</h2>
     <span class="st ${esc(r.status)}">${esc(S_STATUS[r.status] || r.status)}</span>
     <button type="button" class="ghost" id="dOpen" style="margin-left:auto">정산에서 열기</button></div>
-    <h3>판매정보</h3><div class="dinfo">` +
-    cell('연락처', fmtPhone(r.customer_phone)) + cell('개통일', r.open_date) + cell('접수일', r.recv_date) + cell('정산월', r.settle_month) +
-    cell('거래처', r.vendor) + cell('판매자', r.seller_name) + cell('통신사', r.carrier) + cell('가입 유형', r.join_type) +
-    cell('공시/선약', r.contract) + cell('유심', r.usim) + cell('기종', r.model) + cell('일련번호', r.serial_no) + cell('요금제', r.plan) +
-    cell('이전 통신사', r.prev_carrier) + cell('결합', r.bundled == null ? '' : (r.bundled ? '있음' : '없음')) + '</div>';
-  if (r.memo || r.depositor || r.cash_in_where || r.payback_where) h += '<div class="dinfo">' + cell('입금자', r.depositor) + cell('받은 곳', r.cash_in_where) + cell('페이백 준 곳', r.payback_where) + '</div>' +
-    (r.memo ? `<div class="snote" style="white-space:pre-wrap;color:var(--ink)">메모: ${esc(r.memo)}</div>` : '');
-  // 금액
-  h += '<h3>정산 금액</h3>';
+    <h3>고객정보</h3><div class="dinfo">` +
+    cell('판매자', r.seller_name) + cell('연락처', fmtPhone(r.customer_phone)) + cell('생년월일', r.birth) + cell('법인 개통', r.is_corp ? '법인' : '') + cell('유입경로', r.inflow) + '</div>' +
+    '<h3>개통정보</h3><div class="dinfo">' +
+    cell('정산월', r.settle_month) + cell('개통일', r.open_date) + cell('접수일', r.recv_date) + cell('통신사', r.carrier) + cell('거래처', r.vendor) +
+    cell('가입 유형', r.join_type) + cell('이전 통신사', r.prev_carrier) + cell('공시/선약', r.contract) + cell('기종', r.model) + cell('일련번호', r.serial_no) +
+    cell('요금제', r.plan) + cell('요금제 변경할 날짜', r.plan_change_date) + cell('완납/할부', r.install) + cell('유심', r.usim) + cell('유심비', r.usim_fee ? won(r.usim_fee) : '') +
+    cell('결합', yn(r.bundled, '결합', '미결합')) + cell('제휴카드', yn(r.card_applied, '신청', '미신청')) + cell('제휴카드 지원금', r.card_support ? won(r.card_support) : '') + '</div>';
+  // 금액정보 · 리베이트 (실수령액·마진·세금·실마진은 이 화면에 넣지 않음)
+  h += '<h3>금액정보</h3>';
   const m = r._money;
   if (m === undefined) h += '<div class="snote">금액을 불러오는 중…</div>';
-  else if (!m) h += '<div class="snote">금액은 이 건을 쓴 직원과 대표·매장관리자만 볼 수 있습니다.</div>';
   else {
-    h += '<div class="dmoney">' + mc('액면(기본 리베이트)', m.base_rebate) + mc('부가 항목 합', m.items_total) + mc('총리베', m.total_rebate, 1) +
-      mc('추가지원금', m.extra_support) + mc('현금완납', m.cash_paid) + mc('받은현금', m.cash_in) + mc('페이백', m.payback);
-    if (ST.owner) { const k = sCalc(m); h += mc('실수령액', k.net, 1) + mc('마진', k.margin) + mc('세금', k.tax) + mc('실마진', k.real, 1); }
+    h += '<div class="dmoney">' + mc('출고가', r.factory_price || 0);
+    if (m) h += mc('추가지원금', m.extra_support) + mc('현금완납', m.cash_paid) + mc('받은현금', m.cash_in) + mc('페이백', m.payback);
     h += '</div>';
-    if ((r._items || []).length) h += '<ul class="ditems">' + r._items.map(i => `<li>${esc(i.name)}<b style="${i.amount < 0 ? 'color:var(--red)' : ''}">${won(i.amount)}</b></li>`).join('') + '</ul>';
+    if (r.cash_in_where || r.depositor || r.payback_where) h += '<div class="dinfo">' + cell('받은 곳', r.cash_in_where) + cell('입금자', r.depositor) + cell('페이백 지급 방법', r.payback_where) + '</div>';
+    if (!m) h += '<div class="snote">나머지 금액은 이 건을 쓴 직원과 대표·매장관리자만 볼 수 있습니다.</div>';
+    else {
+      h += '<h3>리베이트</h3><div class="dmoney">' + mc('기본 리베이트' + (r.base_policy ? ' (' + r.base_policy + ')' : ''), m.base_rebate) + mc('부가서비스 합', m.items_total) + mc('총리베', m.total_rebate, 1) + '</div>';
+      if ((r._items || []).length) h += '<ul class="ditems">' + r._items.map(i => `<li>${esc(i.name)}<b style="${i.amount < 0 ? 'color:var(--red)' : ''}">${won(i.amount)}</b>${i.end_date ? ` <span style="color:var(--mute)">· 해지 가능 ${esc(i.end_date)}</span>` : ''}</li>`).join('') + '</ul>';
+    }
   }
+  if ((r._proms || []).length) h += '<h3>고객 약속</h3><ul class="ditems">' + r._proms.map(x => `<li>${esc(x.content)}${x.due_date ? ` <span style="color:var(--mute)">· ${esc(x.due_date)}</span>` : ''}</li>`).join('') + '</ul>';
+  h += '<h3>상담메모</h3>' + (r.memo ? `<div style="white-space:pre-wrap;margin-top:8px">${esc(r.memo)}</div>` : '<div class="snote">적어 둔 메모가 없습니다.</div>');
   // 개통서류
   h += '<h3>개통서류</h3>';
   if (!r.photo_path) h += '<div class="snote">이 건에는 올려 둔 개통서류 사진이 없습니다. (서류 사진은 [신규 개통 등록]에서 사진을 올린 건부터 보관됩니다)</div>';
@@ -1637,6 +1769,16 @@ function renderDocView(r) {
     <div id="dPhotoWrap"><img id="dPhoto" class="${DC.zoom > 1 ? 'z' + DC.zoom : ''}" src="${DC.url}" alt="개통서류 사진"></div>`;
   else h += `<div class="snote">${esc(r._msg || '')}</div>`;
   const y = $('dView').scrollTop; $('dView').innerHTML = h; $('dView').scrollTop = y;
+}
+// 다른 화면(오늘의 할일)에서 건 하나를 개통건 조회로 바로 엶
+async function openDocById(id) {
+  await enterDocs(); if (!DC.on) return;
+  if (!DC.rows.some(x => x.id === id)) {
+    const { data } = await sb.from('settle_cases_v').select('*').eq('id', id).limit(1);
+    if (!data || !data[0]) { toast('이 건을 찾지 못했습니다.'); return; }
+    DC.rows.unshift(data[0]);
+  }
+  await openDoc(id);
 }
 function dZoom(step) {
   DC.zoom = step === 0 ? (DC.zoom >= 3 ? 1 : DC.zoom + 1) : Math.min(3, Math.max(1, DC.zoom + step));
@@ -1674,18 +1816,82 @@ function initDocs() {
   });
   $('stores').addEventListener('click', (e) => { if (DC.on && e.target.closest('[data-store]')) { dClose(); setTimeout(loadDocs, 0); } });
 }
+// ---------- 오늘의 할일: 요금제 변경일·부가서비스 해지 가능일·고객 약속일. 매장 직원 모두가 보고 완료 표시 ----------
+const TD = { on: false, rows: [], tab: 'now', count: null, off: false, seq: 0 };
+const TD_KIND = { plan: '요금제 변경', addon: '부가서비스 해지', promise: '고객 약속' };
+const TD_AHEAD = 3; // 며칠 전부터 '지금 할 일'에 띄울지
+function tdDays(d) { const a = new Date(d + 'T00:00:00'), n = new Date(); n.setHours(0, 0, 0, 0); return Math.round((a - n) / 86400000); }
+const tdNow = (r) => !r.done && tdDays(r.due_date) <= TD_AHEAD;
+async function todoFetch() {
+  if (!S.store) return null;
+  const { data, error } = await sb.rpc('settle_todos', { p_store: S.store });
+  if (error) { TD.off = true; return null; }   // 011번 SQL 전이면 메뉴를 숨김
+  TD.off = false; TD.rows = (data || []).filter(r => r.due_date);
+  TD.count = TD.rows.filter(tdNow).length;
+  return TD.rows;
+}
+async function todoCount() { await todoFetch(); navSync(); if (TD.on) renderTodos(); }
+async function enterTodo() {
+  if (!S.store) { toast('볼 수 있는 매장이 없습니다.'); return; }
+  if (ST.on) { if (!sDiscardOk()) return; leaveSettle(true); }
+  leaveDocs(); leaveSummary();
+  leaveCafe(); S.ch = 'all'; S.sel = null; document.body.classList.remove('chat'); render();
+  TD.on = true;
+  ['channels', 'listPane', 'chatPane', 'cafePane'].forEach(id => $(id).classList.add('hidden'));
+  $('todoPane').classList.remove('hidden');
+  $('tdBox').innerHTML = '<div class="empty">불러오는 중…</div>';
+  await todoFetch(); renderTodos();
+}
+function leaveTodo() {
+  if (!TD.on) return;
+  TD.on = false; $('todoPane').classList.add('hidden');
+  ['channels', 'listPane', 'chatPane'].forEach(id => $(id).classList.remove('hidden'));
+  render();
+}
+function renderTodos() {
+  const now = TD.rows.filter(tdNow), later = TD.rows.filter(r => !r.done && !tdNow(r)), done = TD.rows.filter(r => r.done);
+  const tabs = [['now', '지금 할 일', now], ['later', '예정', later], ['done', '완료', done]];
+  $('tdTabs').innerHTML = tabs.map(([k, t, a]) => `<button type="button" class="pill${TD.tab === k ? ' on' : ''}" data-tab="${k}">${t} ${a.length}</button>`).join('');
+  const rows = (tabs.find(x => x[0] === TD.tab) || tabs[0])[2].slice().sort((a, b) => TD.tab === 'done' ? b.due_date.localeCompare(a.due_date) : a.due_date.localeCompare(b.due_date));
+  if (TD.off) { $('tdBox').innerHTML = '<div class="empty">할일을 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.</div>'; return; }
+  if (!rows.length) { $('tdBox').innerHTML = `<div class="empty">${TD.tab === 'now' ? '지금 연락할 고객이 없어요.<br>요금제 변경일·부가서비스 해지 가능일은 ' + TD_AHEAD + '일 전부터 여기에 뜹니다.' : TD.tab === 'later' ? '예정된 할일이 없어요.' : '완료한 할일이 없어요.'}</div>`; return; }
+  $('tdBox').innerHTML = rows.map(r => {
+    const n = tdDays(r.due_date), dd = n === 0 ? '오늘' : n > 0 ? 'D-' + n : (-n) + '일 지남';
+    const what = r.kind === 'plan' ? '요금제 변경 안내' + (r.title ? ' (' + r.title + ')' : '') : r.kind === 'addon' ? r.title + ' 해지 가능 안내' : r.title;
+    const tel = String(r.customer_phone || '').replace(/\D/g, '');
+    return `<div class="td${r.done ? ' done' : ''}"><span class="tk ${esc(r.kind)}">${esc(TD_KIND[r.kind] || '')}</span>
+      <div class="tm"><b>${esc(what)}</b><span><button type="button" class="lnk" data-td-case="${esc(r.case_id)}">${esc(r.customer_name || '(이름 없음)')}</button>${tel ? ` · <a href="tel:${esc(tel)}">${esc(fmtPhone(tel))}</a>` : ''}${r.seller_name ? ' · 판매 ' + esc(r.seller_name) : ''}</span></div>
+      <div class="tdd"><b class="${!r.done && n < 0 ? 'late' : ''}">${esc(dd)}</b>${esc(r.due_date)}</div>
+      <button type="button" class="tdone" data-td-done="${esc(r.kind)}|${esc(r.ref_id)}|${esc(r.due_date)}|${r.done ? '0' : '1'}">${r.done ? '되돌리기' : '완료'}</button></div>`;
+  }).join('');
+}
+function initTodo() {
+  $('tdTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { TD.tab = b.dataset.tab; renderTodos(); } });
+  $('tdBox').addEventListener('click', async (e) => {
+    const c = e.target.closest('[data-td-case]'); if (c) { await openDocById(c.dataset.tdCase); navSync(); return; }
+    const d = e.target.closest('[data-td-done]'); if (!d) return;
+    const [kind, id, due, on] = d.dataset.tdDone.split('|'); d.disabled = true;
+    const { error } = await sb.rpc('settle_todo_done', { p_kind: kind, p_id: id, p_due: due, p_done: on === '1' });
+    if (error) { toast('완료 표시를 하지 못했습니다. 다시 눌러 주세요.'); d.disabled = false; return; }
+    await todoCount();
+  });
+  $('stores').addEventListener('click', (e) => { if (e.target.closest('[data-store]')) setTimeout(todoCount, 0); });
+  sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') { leaveTodo(); TD.count = null; TD.rows = []; } });
+}
 // ---------- 왼쪽 메뉴: 눌러도 사라지지 않고, 지금 보고 있는 메뉴만 파랗게 표시 ----------
-const NAVS = [['inbox', '💬', '문의함'], ['new', '➕', '신규 개통 등록'], ['docs', '🔍', '개통건 조회'], ['settle', '🧾', '정산'], ['sum', '📊', '실적조회']];
-function navNow() { return SM.on ? 'sum' : DC.on ? 'docs' : ST.on ? (ST.cur && ST.cur._new ? 'new' : 'settle') : 'inbox'; }
+const NAVS = [['inbox', '💬', '문의함'], ['new', '➕', '신규 개통 등록'], ['docs', '🔍', '개통건 조회'], ['settle', '🧾', '정산'], ['todo', '✅', '오늘의 할일'], ['sum', '📊', '실적조회']];
+function navNow() { return TD.on ? 'todo' : SM.on ? 'sum' : DC.on ? 'docs' : ST.on ? (ST.cur && ST.cur._new ? 'new' : 'settle') : 'inbox'; }
 function navSync() {
   const staff = !$('docBtn').classList.contains('hidden');   // 대표·직원 (업무폰 앱 계정이 아님)
   const boss = !$('sumBtn').classList.contains('hidden');    // 대표·매장관리자
-  const show = { inbox: true, new: staff, docs: staff, settle: staff, sum: boss }, now = navNow();
+  if (staff && TD.count === null && !TD.off && !navSync.asked && S.store) { navSync.asked = true; todoCount(); } // 처음 한 번 할일 건수를 받아 옴
+  const show = { inbox: true, new: staff, docs: staff, settle: staff, todo: staff && !TD.off && TD.count !== null, sum: boss }, now = navNow();
   $('nav').innerHTML = NAVS.filter(([k]) => show[k]).map(([k, ic, t]) =>
-    `<button type="button" class="nav${k === now ? ' on' : ''}" data-nav="${k}"${k === now ? ' aria-current="page"' : ''}><span class="ic">${ic}</span>${t}</button>`).join('');
+    `<button type="button" class="nav${k === now ? ' on' : ''}" data-nav="${k}"${k === now ? ' aria-current="page"' : ''}><span class="ic">${ic}</span>${t}${k === 'todo' && TD.count ? `<span class="nb">${TD.count}</span>` : ''}</button>`).join('');
 }
 async function navGo(k) {
-  if (k === 'inbox') { if (ST.on) { if (!sDiscardOk()) return; leaveSettle(true); } leaveDocs(); leaveSummary(); }
+  if (k === 'inbox') { if (ST.on) { if (!sDiscardOk()) return; leaveSettle(true); } leaveDocs(); leaveSummary(); leaveTodo(); }
+  else if (k === 'todo') { if (!TD.on) await enterTodo(); }
   else if (k === 'settle') { if (!ST.on) await enterSettle(); else if (ST.cur && ST.cur._new) { if (!sDiscardOk()) return; sClose(); } }
   else if (k === 'docs') { if (!DC.on) await enterDocs(); }
   else if (k === 'sum') { if (!SM.on) await enterSummary(); }
@@ -1705,7 +1911,7 @@ function initSettle() {
   document.body.insertAdjacentHTML('beforeend',
     `<datalist id="dlCarriers">${S_CARRIERS.map(x => `<option value="${esc(x)}">`).join('')}</datalist>` +
     `<datalist id="dlPlans">${S_PLANS.map(x => `<option value="${esc(x)}">`).join('')}</datalist>` +
-    `<datalist id="dlItems">${S_ITEMS.map(x => `<option value="${esc(x)}">`).join('')}</datalist><datalist id="dlVendors"></datalist>`);
+    `<datalist id="dlItems">${S_ITEMS.map(x => `<option value="${esc(x)}">`).join('')}</datalist><datalist id="dlVendors"></datalist><datalist id="dlPolicy"></datalist>`);
   const now = new Date(); ST.month = now.getFullYear() + '-' + pad2(now.getMonth() + 1); $('sMonth').value = ST.month;
   $('settleBtn').addEventListener('click', () => { if (ST.on) leaveSettle(); else enterSettle(); });
   sb.auth.onAuthStateChange((ev) => {
@@ -1758,11 +1964,28 @@ function initSettle() {
   $('sQ').addEventListener('input', (e) => { ST.q = e.target.value; clearTimeout(qt); qt = setTimeout(loadSettle, 300); });
   $('sRows').addEventListener('click', (e) => { const b = e.target.closest('[data-case]'); if (b && sDiscardOk()) openCase(b.dataset.case); });
   $('sForm').addEventListener('input', (e) => { ST.dirty = true; if (e.target.closest('.num, .irow')) sRecalc(); });
-  $('sForm').addEventListener('change', (e) => { const el = e.target; if (el.classList && el.classList.contains('num')) { const n = toInt(el.value); el.value = n ? won(n) : ''; } });
+  $('sForm').addEventListener('change', (e) => {
+    const el = e.target;
+    if (el.classList && el.classList.contains('num')) { const n = toInt(el.value); el.value = n ? won(n) : ''; }
+    if (el.matches && el.matches('[data-preset]')) { // D+94, M+3 … 을 고르면 개통일 기준으로 날짜를 채움
+      const inp = el.parentElement.querySelector('input[type=date]'); if (!el.value) { inp.focus(); return; }
+      const open = ($('sForm').querySelector('[data-f="open_date"]') || {}).value;
+      const d = sPresetDate(open, el.value);
+      if (!d) { toast('개통일을 먼저 적어 주세요.'); el.value = ''; return; }
+      inp.value = d; ST.dirty = true;
+    }
+    if (el.matches && el.matches('input[type=date]') && el.parentElement.classList.contains('dpick')) el.parentElement.querySelector('[data-preset]').value = '';
+    if (el.dataset && el.dataset.f === 'usim') { // 유심후납이면 유심비 칸을 열고 7,700원을 미리 넣음
+      const fee = $('sForm').querySelector('[data-f="usim_fee"]');
+      if (fee) { const on = el.value === '유심후납'; fee.disabled = !on; fee.value = on ? (fee.value || won(USIM_LATER)) : ''; }
+    }
+  });
   $('sForm').addEventListener('click', (e) => {
     if (e.target.closest('#sBack')) { document.body.classList.remove('sform'); return; }
     if (e.target.closest('#sItemAdd')) { $('sItems').insertAdjacentHTML('beforeend', sItemRow(null, '')); const rows = $('sItems').querySelectorAll('.irow .in'); rows[rows.length - 1].focus(); return; }
     const del = e.target.closest('[data-item-del]'); if (del) { del.closest('.irow').remove(); ST.dirty = true; sRecalc(); return; }
+    if (e.target.closest('#sPromAdd')) { $('sProms').insertAdjacentHTML('beforeend', sPromRow(null, '')); const rows = $('sProms').querySelectorAll('.prow .pc'); rows[rows.length - 1].focus(); return; }
+    const pdel = e.target.closest('[data-prom-del]'); if (pdel) { pdel.closest('.prow').remove(); ST.dirty = true; return; }
     const sv = e.target.closest('[data-save]'); if (sv) { saveCase(sv.dataset.save || null); return; }
     if (e.target.closest('#sDelete')) deleteCase();
   });
@@ -1770,6 +1993,7 @@ function initSettle() {
 try { initSettle(); } catch (e) { console.warn('정산 메뉴를 준비하지 못했습니다', e); }
 try { initDocs(); } catch (e) { console.warn('서류조회 메뉴를 준비하지 못했습니다', e); }
 try { initSummary(); } catch (e) { console.warn('요약 메뉴를 준비하지 못했습니다', e); }
+try { initTodo(); } catch (e) { console.warn('할일 메뉴를 준비하지 못했습니다', e); }
 try { initNav(); } catch (e) { console.warn('왼쪽 메뉴를 준비하지 못했습니다', e); }
 
 boot();
