@@ -295,9 +295,13 @@ body.ssheet #sSheet{display:flex}
 
 @media (max-width:760px){
   #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr)}
-  #side{grid-column:1;grid-row:1;flex-direction:row;gap:6px;padding:8px 10px;border-right:0;border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden}
+  #side{grid-column:1;grid-row:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:8px;border-right:0;border-bottom:1px solid var(--line);overflow:visible}
   #side .brand{display:none}
-  .nav{width:auto;flex:none;min-height:42px;padding:0 13px;font-size:15px;gap:6px}
+  .nav{width:auto;min-height:44px;padding:0 4px;font-size:14.5px;gap:5px;justify-content:center;grid-column:span 2;background:#F3F4F6}
+  .nav .ic{width:auto;font-size:15px}
+  .nav:only-child{grid-column:span 6}
+  .nav:first-child:nth-last-child(4),.nav:first-child:nth-last-child(4)~.nav{grid-column:span 3}
+  .nav:first-child:nth-last-child(5)~.nav:nth-child(n+4){grid-column:span 3}
   #app>header{grid-column:1;grid-row:2}
   #app>#channels{grid-column:1;grid-row:3}
   #app>main{grid-column:1;grid-row:4}
