@@ -1905,7 +1905,7 @@ function initTodo() {
 }
 // ---------- 왼쪽 메뉴: 눌러도 사라지지 않고, 지금 보고 있는 메뉴만 파랗게 표시 ----------
 const NAVS = [['inbox', '💬', '문의함'], ['new', '➕', '신규 개통 등록'], ['docs', '🔍', '개통건 조회'], ['settle', '🧾', '정산'], ['todo', '✅', '오늘의 할일'], ['sum', '📊', '실적조회']];
-function navNow() { return TD.on ? 'todo' : SM.on ? 'sum' : DC.on ? 'docs' : ST.on ? (ST.cur && ST.cur._new ? 'new' : 'settle') : 'inbox'; }
+function navNow() { return TD.on ? 'todo' : SM.on ? 'sum' : DC.on ? 'docs' : ST.on ? ((ST.cur && ST.cur._new) || !$('sPick').classList.contains('hidden') ? 'new' : 'settle') : 'inbox'; }
 function navSync() {
   const staff = !$('docBtn').classList.contains('hidden');   // 대표·직원 (업무폰 앱 계정이 아님)
   const boss = !$('sumBtn').classList.contains('hidden');    // 대표·매장관리자
@@ -1928,6 +1928,7 @@ function initNav() {
   // 권한 확인·화면 전환이 끝나면(숨은 단추의 상태가 바뀌면) 메뉴를 다시 그림
   const mo = new MutationObserver(navSync);
   ['docBtn', 'settleBtn', 'sumBtn'].forEach(id => mo.observe($(id), { attributes: true, childList: true, characterData: true, subtree: true }));
+  mo.observe($('sPick'), { attributes: true, attributeFilter: ['class'] }); // 사진 찍기/고르기 창이 떠 있는 동안에는 [신규 개통 등록]이 표시되게
   navSync();
 }
 function initSettle() {
