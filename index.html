@@ -989,7 +989,7 @@ async function sMoneyFor(ids) {
 }
 async function loadSettle() {
   const seq = loadSettle.seq = (loadSettle.seq || 0) + 1;
-  let qy = sb.from('settle_cases_v').select('*').eq('store_id', S.store).order('created_at', { ascending: false }).limit(1000);
+  let qy = sb.from('settle_cases_v').select('*').eq('store_id', S.store).order('open_date', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).limit(1000);
   const t = ST.q.replace(/[,.:()%*\\"']/g, ' ').replace(/\s+/g, ' ').trim();
   if (t) {
     const parts = ['customer_name', 'model', 'vendor', 'seller_name', 'plan'].map(f => `${f}.ilike.*${t}*`);
@@ -1715,7 +1715,8 @@ function leaveDocs() {
 }
 async function loadDocs() {
   const seq = ++DC.seq;
-  let qy = sb.from('settle_cases_v').select('*').eq('store_id', S.store).order('created_at', { ascending: false }).limit(300);
+  // 개통일이 최근인 건부터. (가져온 과거 건은 넣은 시각이 모두 같아서, 넣은 시각 순으로는 날짜가 뒤섞임)
+  let qy = sb.from('settle_cases_v').select('*').eq('store_id', S.store).order('open_date', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).limit(300);
   const t = DC.q.replace(/[,.:()%*\\"']/g, ' ').replace(/\s+/g, ' ').trim();
   if (t) {
     const parts = ['customer_name', 'model', 'serial_no', 'vendor', 'seller_name'].map(f => `${f}.ilike.*${t}*`);
