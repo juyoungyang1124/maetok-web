@@ -280,6 +280,9 @@ body.ssheet #sSheet{display:flex}
 .sum td.bar i{position:absolute;left:0;top:3px;bottom:3px;background:rgba(36,86,214,.13);border-radius:0 4px 4px 0}
 .sum td.bar span{position:relative}
 .sum .ed{border:1px solid #C9CDD3;background:#fff;border-radius:8px;padding:4px 10px;font-size:13px;color:var(--blue-d);font-weight:700}
+#impDlg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px}
+#impDlg .cbox{background:#fff;border-radius:14px;width:100%;max-width:620px;max-height:92vh;overflow:auto;padding:18px 18px 16px}
+#impDlg.hidden{display:none}
 #sumCost{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px}
 #sumCost.hidden{display:none}
 #sumCost .cbox{background:#fff;border-radius:14px;width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:18px 18px 16px}
@@ -450,6 +453,7 @@ body.ssheet #sSheet{display:flex}
           <input id="sMonth" type="month" aria-label="정산월 고르기" title="정산월">
           <input id="sQ" type="search" placeholder="이름, 전화번호, 기종, 거래처, 판매자 찾기" aria-label="정산 건 찾기">
           <button class="ghost" id="sSheetBtn" type="button">정산서 보기</button>
+          <button class="ghost hidden" id="sImpBtn" type="button">과거 정산서 가져오기</button>
         </div>
         <div id="sSum"></div>
         <div id="sRows"></div>
@@ -500,6 +504,18 @@ body.ssheet #sSheet{display:flex}
     <button type="button" class="cancel" id="sPickCancel">취소</button>
   </div>
 </div>
+<div id="impDlg" class="hidden" role="dialog" aria-label="과거 정산서 가져오기"><div class="cbox">
+  <h3 style="margin:0 0 6px">과거 정산서 가져오기</h3>
+  <div class="snote" style="margin:0 0 10px">엑셀 정산서에서 만들어 둔 가져오기 파일(.json)을 고르면 달마다 차례로 넣습니다. 이미 들어 있는 달은 건너뜁니다. 대표 계정만 쓸 수 있습니다.</div>
+  <input type="file" id="impFile" accept=".json,application/json">
+  <div id="impInfo" class="snote"></div>
+  <div id="impLog" style="max-height:38vh;overflow:auto;font-size:13px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0;white-space:pre-wrap;display:none"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+    <label class="snote" style="margin:0 auto 0 0;display:flex;align-items:center;gap:6px"><input type="checkbox" id="impRedo"> 이미 있는 달도 지우고 다시 넣기</label>
+    <button class="ghost" type="button" id="impClose">닫기</button>
+    <button class="primary" type="button" id="impStart" disabled>가져오기 시작</button>
+  </div>
+</div></div>
 <div id="sumCost" class="hidden" role="dialog" aria-label="달마다 적는 비용"><div class="cbox" id="sumCostBox"></div></div>
 <div id="toast" role="status"></div>
 
@@ -951,6 +967,9 @@ async function loadSettleMe() {
     if (!me) mgr = (mg || []).some(m => m.manager && m.store_id === S.store);
   } catch (e) { /* manager 칸이 아직 없으면 직원으로 봄 */ }
   ST.owner = mine.some(m => m.role === 'owner') || mgr;
+  ST.realOwner = mine.some(m => m.role === 'owner');   // 과거 정산서 가져오기는 대표만
+  ST.members = mem || [];
+  { const b = $('sImpBtn'); if (b) b.classList.toggle('hidden', !ST.realOwner); }
   ST.myName = (mine.find(m => m.display_name) || {}).display_name || '';
   const { data: v } = await sb.from('settle_vendors').select('name,sort,active').order('sort');
   ST.vendors = (v || []).filter(x => x.active).map(x => x.name);
@@ -1845,6 +1864,75 @@ function initDocs() {
   });
   $('stores').addEventListener('click', (e) => { if (DC.on && e.target.closest('[data-store]')) { dClose(); setTimeout(loadDocs, 0); } });
 }
+// ---------- 과거 정산서 가져오기 (대표만): 엑셀 정산서에서 만들어 둔 파일을 달마다 넣는다 ----------
+const IMP = { data: null, busy: false, stop: false };
+function impLog(t) { const el = $('impLog'); el.style.display = 'block'; el.textContent += t + '\n'; el.scrollTop = el.scrollHeight; }
+function impOpen() {
+  IMP.data = null; IMP.stop = false;
+  $('impFile').value = ''; $('impInfo').textContent = ''; $('impLog').textContent = ''; $('impLog').style.display = 'none'; $('impStart').disabled = true; $('impRedo').checked = false;
+  $('impDlg').classList.remove('hidden');
+}
+async function impPick(file) {
+  IMP.data = null; $('impStart').disabled = true;
+  if (!file) return;
+  let d = null;
+  try { d = JSON.parse(await file.text()); } catch (e) { $('impInfo').textContent = '파일을 읽지 못했습니다. 가져오기용 .json 파일이 맞는지 확인해 주세요.'; return; }
+  if (!d || d.kind !== 'maetok-settle-import' || !Array.isArray(d.months)) { $('impInfo').textContent = '가져오기용 파일이 아닙니다.'; return; }
+  if (d.store !== S.store) { $('impInfo').textContent = '이 파일은 다른 매장(' + d.store + ')의 자료입니다. 위에서 그 매장을 고른 뒤 다시 해 주세요.'; return; }
+  IMP.data = d;
+  const n = d.months.reduce((a, m) => a + m.cases.length, 0);
+  $('impInfo').textContent = `${d.months[0].month} ~ ${d.months[d.months.length - 1].month}, ${d.months.length}개월, ${won(n)}건. [가져오기 시작]을 누르면 달마다 차례로 넣습니다. 몇 분 걸리며, 끝날 때까지 이 창을 닫지 마세요.`;
+  $('impStart').disabled = false;
+}
+async function impCount(src) {
+  const { count, error } = await sb.from('settle_cases_v').select('id', { count: 'exact', head: true }).eq('source', src);
+  return error ? null : count;
+}
+async function impRun() {
+  if (IMP.busy || !IMP.data) return;
+  IMP.busy = true; IMP.stop = false; $('impStart').disabled = true; $('impFile').disabled = true;
+  const redo = $('impRedo').checked, d = IMP.data;
+  const uidOf = {}; (ST.members || []).filter(m => m.store_id === S.store && m.role === 'staff' && m.display_name).forEach(m => { uidOf[m.display_name] = m.user_id; });
+  const nv = (v) => (v === undefined ? null : v);
+  let okM = 0, skipM = 0, failM = 0, total = 0;
+  impLog(`시작: ${d.months.length}개월`);
+  for (const m of d.months) {
+    if (IMP.stop) { impLog('멈췄습니다.'); break; }
+    try {
+      const have = await impCount(m.source);
+      if (have === m.cases.length && have > 0 && !redo) { skipM++; impLog(`${m.month}: 이미 ${won(have)}건 있음 → 건너뜀`); continue; }
+      if (have) { const { error } = await sb.from('settle_cases').delete().eq('source', m.source); if (error) throw error; }
+      const rows = m.cases.map(c => {
+        const uid = uidOf[c.sn] || ST.me;
+        const r = { id: c.id, store_id: S.store, seller_id: uid, created_by: uid, seller_name: nv(c.sn), status: c.st || 'done', open_date: nv(c.d),
+          join_type: nv(c.jt), contract: nv(c.ct), usim: nv(c.us), model: nv(c.md), serial_no: nv(c.sr), plan: nv(c.pl), customer_name: nv(c.cn), customer_phone: nv(c.ph), vendor: nv(c.vd),
+          base_rebate: c.b || 0, extra_support: c.ex || 0, cash_paid: c.cp || 0, cash_in: c.ci || 0, cash_in_where: nv(c.ciw), depositor: nv(c.dp), payback: c.pb || 0, payback_where: nv(c.pbw),
+          memo: nv(c.mm), settle_month: m.month, source: m.source };
+        if (ST.v2) r.birth = nv(c.bi);
+        return r;
+      });
+      for (let k = 0; k < rows.length; k += 200) { const { error } = await sb.from('settle_cases').insert(rows.slice(k, k + 200)); if (error) throw error; }
+      const items = [];
+      m.cases.forEach(c => (c.it || []).forEach((it, n) => items.push({ case_id: c.id, name: it[0], amount: it[1], sort: n })));
+      for (let k = 0; k < items.length; k += 500) { const { error } = await sb.from('settle_items').insert(items.slice(k, k + 500)); if (error) throw error; }
+      const now = await impCount(m.source);
+      if (now !== m.cases.length) throw new Error('넣은 뒤 건수가 다릅니다 (' + now + ' / ' + m.cases.length + ')');
+      okM++; total += rows.length; impLog(`${m.month}: ${won(rows.length)}건, 부가 항목 ${won(items.length)}줄 넣음`);
+    } catch (e) {
+      failM++; impLog(`${m.month}: 실패 — ${(e && e.message) || e}. 이 달은 지우고 넘어갑니다.`);
+      try { await sb.from('settle_cases').delete().eq('source', m.source); } catch (e2) {}
+    }
+  }
+  impLog(`끝: 넣은 달 ${okM}, 건너뛴 달 ${skipM}, 실패한 달 ${failM}, 넣은 건 ${won(total)}` + (failM ? '\n실패한 달은 [가져오기 시작]을 다시 누르면 그 달만 다시 넣습니다.' : ''));
+  IMP.busy = false; $('impStart').disabled = false; $('impFile').disabled = false;
+  if (ST.on) loadSettle();
+}
+function initImport() {
+  $('sImpBtn').addEventListener('click', impOpen);
+  $('impFile').addEventListener('change', (e) => impPick(e.target.files[0]));
+  $('impStart').addEventListener('click', impRun);
+  $('impClose').addEventListener('click', () => { if (IMP.busy) { if (!confirm('가져오는 중입니다. 멈출까요? (지금 넣던 달까지만 넣고 멈춥니다)')) return; IMP.stop = true; } $('impDlg').classList.add('hidden'); });
+}
 // ---------- 오늘의 할일: 요금제 변경일·부가서비스 해지 가능일·고객 약속일. 매장 직원 모두가 보고 완료 표시 ----------
 const TD = { on: false, rows: [], tab: 'now', count: null, off: false, seq: 0 };
 const TD_KIND = { plan: '요금제 변경', plan2: '요금제 변경', addon: '부가서비스 해지', promise: '고객 약속' };
@@ -2030,6 +2118,7 @@ function initSettle() {
 try { initSettle(); } catch (e) { console.warn('정산 메뉴를 준비하지 못했습니다', e); }
 try { initDocs(); } catch (e) { console.warn('서류조회 메뉴를 준비하지 못했습니다', e); }
 try { initSummary(); } catch (e) { console.warn('요약 메뉴를 준비하지 못했습니다', e); }
+try { initImport(); } catch (e) { console.warn('가져오기 화면을 준비하지 못했습니다', e); }
 try { initTodo(); } catch (e) { console.warn('할일 메뉴를 준비하지 못했습니다', e); }
 try { initNav(); } catch (e) { console.warn('왼쪽 메뉴를 준비하지 못했습니다', e); }
 
