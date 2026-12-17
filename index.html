@@ -197,6 +197,9 @@ main{flex:1;display:flex;min-height:0}
 .td .tdd b.late{color:var(--red)}
 .td .tdone{flex:none;border:1px solid #C9CDD3;background:#fff;border-radius:10px;min-height:40px;padding:0 12px;font-weight:700}
 .td.done .tm b{text-decoration:line-through;color:var(--mute)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.busy{color:var(--blue-d);font-weight:700}
+.busy::after{content:'';display:inline-block;width:14px;height:14px;border:2px solid var(--blue);border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite;margin-left:8px;vertical-align:-2px}
 .nav .nb{margin-left:auto;background:var(--red);color:#fff;border-radius:999px;font-size:12px;min-width:20px;padding:1px 6px;text-align:center}
 .total{display:flex;justify-content:space-between;align-items:center;background:var(--blue-l);border-radius:12px;padding:12px 14px;font-weight:700;margin-top:6px}
 .total b{font-size:19px;color:var(--blue-d)}
@@ -987,8 +990,10 @@ async function sMoneyFor(ids) {
   (data || []).forEach(x => { out[x.case_id] = x; });
   return out;
 }
+function sBusy() { const el = $('sSum'); if (el) el.innerHTML = '<span class="busy" style="display:block;padding:10px 16px">조회 중…</span>'; const r = $('sRows'); if (r) r.style.opacity = '.4'; }
 async function loadSettle() {
   const seq = loadSettle.seq = (loadSettle.seq || 0) + 1;
+  sBusy();
   let qy = sb.from('settle_cases_v').select('*').eq('store_id', S.store).order('open_date', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).limit(1000);
   const t = ST.q.replace(/[,.:()%*\\"']/g, ' ').replace(/\s+/g, ' ').trim();
   if (t) {
@@ -1010,6 +1015,7 @@ async function loadSettle() {
   renderSettleList();
 }
 function renderSettleList() {
+  $('sRows').style.opacity = '';
   const rows = ST.rows;
   const fixed = rows.filter(sFixed);
   let sum = `<b>${rows.length}건</b>` + (rows.length >= 1000 ? ' (1,000건까지만 표시)' : '') + (ST.q.trim() ? ' · 찾은 결과(전체 기간)' : '')
@@ -1713,8 +1719,11 @@ function leaveDocs() {
   ['channels', 'listPane', 'chatPane'].forEach(id => $(id).classList.remove('hidden'));
   render();
 }
+// 찾는 동안 "조회 중…"을 보여 줌 (자료가 많아 몇 초 걸릴 수 있음)
+function dBusy() { $('dSum').innerHTML = '<span class="busy">조회 중…</span>'; $('dRows').style.opacity = '.4'; }
 async function loadDocs() {
   const seq = ++DC.seq;
+  dBusy();
   // 개통일이 최근인 건부터. (가져온 과거 건은 넣은 시각이 모두 같아서, 넣은 시각 순으로는 날짜가 뒤섞임)
   let qy = sb.from('settle_cases_v').select('*').eq('store_id', S.store).order('open_date', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).limit(300);
   const t = DC.q.replace(/[,.:()%*\\"']/g, ' ').replace(/\s+/g, ' ').trim();
@@ -1733,6 +1742,7 @@ async function loadDocs() {
   renderDocList();
 }
 function renderDocList() {
+  $('dRows').style.opacity = '';
   const rows = DC.rows, withPhoto = rows.filter(r => r.photo_path).length;
   const span = DC.from || DC.to ? `개통일 ${DC.from || '처음'} ~ ${DC.to || '오늘'}` : '전체 기간';
   $('dSum').innerHTML = `${esc(span)} · <b>${rows.length}</b>건${rows.length >= 300 ? ' (300건까지만 표시, 조건을 좁혀 주세요)' : ''} · 개통서류 있음 <b>${withPhoto}</b>`;
@@ -1852,7 +1862,7 @@ function initDocs() {
   });
   docRoleCheck();
   let timer = null;
-  $('dQ').addEventListener('input', (e) => { DC.q = e.target.value; clearTimeout(timer); timer = setTimeout(loadDocs, 300); });
+  $('dQ').addEventListener('input', (e) => { DC.q = e.target.value; dBusy(); clearTimeout(timer); timer = setTimeout(loadDocs, 300); });
   $('dRange').addEventListener('click', (e) => { const b = e.target.closest('[data-range]'); if (b) { dSetRange(b.dataset.range); loadDocs(); } });
   const onDate = () => { DC.from = $('dFrom').value; DC.to = $('dTo').value; DC.range = 'custom'; $('dRange').querySelectorAll('.pill').forEach(x => x.classList.remove('on')); loadDocs(); };
   $('dFrom').addEventListener('change', onDate); $('dTo').addEventListener('change', onDate);
@@ -2085,7 +2095,7 @@ function initSettle() {
   $('sNewBlank').addEventListener('click', () => { if (sDiscardOk()) newCase(null); });
   $('sMonth').addEventListener('change', (e) => { ST.month = e.target.value; loadSettle(); });
   let qt = null;
-  $('sQ').addEventListener('input', (e) => { ST.q = e.target.value; clearTimeout(qt); qt = setTimeout(loadSettle, 300); });
+  $('sQ').addEventListener('input', (e) => { ST.q = e.target.value; sBusy(); clearTimeout(qt); qt = setTimeout(loadSettle, 300); });
   $('sRows').addEventListener('click', (e) => { const b = e.target.closest('[data-case]'); if (b && sDiscardOk()) openCase(b.dataset.case); });
   $('sForm').addEventListener('input', (e) => { ST.dirty = true; if (e.target.closest('.num, .irow')) sRecalc(); });
   $('sForm').addEventListener('change', (e) => {
