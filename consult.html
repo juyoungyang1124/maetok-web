@@ -296,6 +296,7 @@ select,#consult input:not([type=range]){box-sizing:border-box;width:100%;min-hei
 .tier button b{display:block;font-size:18px;margin-top:2px}
 .tier button[aria-pressed=true]{border-color:#0a7;background:light-dark(#e9f9f3,#123228)}
 .cmd .lcd{margin-top:12px}
+.cmAp{position:sticky;bottom:-1px;display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--bg,#fff);border-top:1px solid var(--line);padding:12px 2px 4px;margin-top:12px}.cmAp span{font-size:14px}.cmAp button{min-height:46px;padding:0 22px;border-radius:12px;font-size:16px;font-weight:800}.cmAp button{background:#111;color:#fff;border:0}.cmAp button[disabled]{opacity:.35}
 .cmnote{font-size:12px;color:var(--mute);margin-top:10px}
 @media (max-width:700px){.cmd{grid-template-columns:1fr}.art.big{width:150px;height:230px}}
 @media print{body.pcard>*:not(#cm){display:none!important}body.pcard #cm{position:static;background:none;padding:0}body.pcard .cmw{max-height:none;width:100%;border-radius:0}body.pcard .cmh button,body.pcard .tier button[aria-pressed=false]{}body.pcard .cmh button{display:none}body.pcard .cmb{overflow:visible}}
@@ -1299,11 +1300,12 @@ function cmRender(){const L=cmList(),sel=CM.kind==='l'?st.lcSel:st.bcSel,amt=CM.
   const iss=['전체',...new Set(L.map(c=>issOf(c.n)[0].replace('NH','농협').replace('국민','KB')))];
   $('cmB').innerHTML=`<div class="cmf">${iss.map(i=>`<button type="button" data-f="${i}" aria-pressed="${CM.filt===i}">${i}</button>`).join('')}<button type="button" data-none="1">카드 미적용</button></div><div class="cmg">${L.map((c,i)=>{const k=issOf(c.n)[0].replace('NH','농협').replace('국민','KB');if(CM.filt!=='전체'&&k!==CM.filt)return'';return `<button type="button" class="cmc" data-i="${i}" aria-pressed="${String(sel)===String(i)}">${artHTML(c)}<div><div class="sm">${esc(k)}${c.only?' · '+esc(c.only):''}</div><div class="nm">${esc(c.n)}</div><div class="sm">최소 실적 월 ${esc(c.perf)} 이상</div><div class="am">${c.promo.length?'프로모션 ':''}최대 월 ${won(topAmt(c))}</div></div></button>`}).join('')}</div><div class="cmnote">원텐 카드 상세 기준 (2026.12.16) · 카드사가 혜택을 바꿀 수 있어 개통 전 확인 · 카드 그림은 카드사 색으로 만든 그림이에요</div>`;return}
  const c=L[CM.det];$('cmT').textContent='카드 상세';const zero=/할인 없음/.test(c.after)&&c.aft==null;const AF=(i,a)=>c.aft!=null?c.aft:(zero?0:a);const on=String(sel)===String(CM.det);
- const tb=(t,arr,pm,isP)=>`<div class="tier"><h4>${t}</h4><div class="tg">${arr.map(([p,a],i)=>`<button type="button" data-pick="${a}" data-af="${isP?AF(i,(c.base[i]||c.base[0]||[0,0])[1]):AF(i,a)}" data-pm="${isP?c.pm:(c.bm||(zero?24:999))}" aria-pressed="${on&&amt===a}">전월 ${esc(p)} 이상<b>${won(a)}</b></button>`).join('')}</div></div>`;
+ const tb=(t,arr,pm,isP)=>`<div class="tier"><h4>${t}</h4><div class="tg">${arr.map(([p,a],i)=>`<button type="button" data-pick="${a}" data-af="${isP?AF(i,(c.base[i]||c.base[0]||[0,0])[1]):AF(i,a)}" data-pm="${isP?c.pm:(c.bm||(zero?24:999))}" aria-pressed="${CM.pk?(CM.pk.t===t&&CM.pk.i===i):(on&&amt===a)}" data-t="${esc(t)}" data-ix="${i}">전월 ${esc(p)} 이상<b>${won(a)}</b></button>`).join('')}</div></div>`;
  const row=(k,v)=>v?`<div><span>${k}</span><em>${esc(v)}</em></div>`:'';
  $('cmB').innerHTML=`<div class="cmd"><div>${artHTML(c,'big')}</div><div><div class="sm" style="color:var(--mute)">${esc(issOf(c.n)[0])} · ${kindName}</div><h3>${esc(c.n)}</h3><div class="chips"><span>최소 실적 월 ${esc(c.perf)} 이상</span>${c.rate?`<span>할부이자 ${esc(c.rate)}</span>`:''}${c.pay?`<span>최소 결제 ${esc(c.pay)}</span>`:''}<span>최대 <b>월 ${won(topAmt(c))}</b></span><span>24개월 할인 총액 최대 <b>${won(cardTot(c))}</b></span></div>${(c.url||c.tel)?`<div class="issue">${c.url?`<div class="qrbox">${qrSVG(c.url)}</div>`:''}<div class="issueT"><b>카드 발급</b>${c.url?`<small>손님 휴대폰 카메라로 QR을 찍으면 카드사 발급 화면이 열려요</small><a href="${esc(c.url)}" target="_blank" rel="noopener">발급 바로가기 ↗</a>`:''}${c.tel?`<div class="tel">📞 ${esc(c.tel[0])} <a href="tel:${c.tel[1].replace(/-/g,'')}"><b>${c.tel[1]}</b></a>${c.tel[2]?` · ${esc(c.tel[2])}`:''}</div>`:''}</div></div>`:''}
  ${!(c.incl||c.excl)?`<div class="cmnote" style="margin:6px 0">전월 실적 포함·제외 항목은 카드사 확인이 필요해요${c.tel?' ('+esc(c.tel[0])+' '+c.tel[1]+')':''}</div>`:''}${(c.incl||c.excl)?`<div class="perfx"><div><h4>전월 실적에 포함</h4><ul>${(c.incl||[]).map(x=>`<li>${esc(x)}</li>`).join('')||'<li>카드사 확인</li>'}</ul></div><div><h4>전월 실적에서 빠짐 (미포함)</h4><ul>${(c.excl||[]).map(x=>`<li>${esc(x)}</li>`).join('')||'<li>카드사 확인</li>'}</ul></div></div>`:''}
- ${c.promo.length?tb('프로모션 (1~'+c.pm+'개월) · 누르면 적용',c.promo,c.pm,1):''}${tb('기본 할인'+(c.promo.length?'':' · 누르면 적용'),c.base,0,0)}
+ ${c.promo.length?tb('프로모션 (1~'+c.pm+'개월)',c.promo,c.pm,1):''}${tb('기본 할인',c.base,0,0)}
+ <div class="cmAp"><span>${CM.pk?`고른 할인: <b>${esc(CM.pk.lab)}</b> · 월 <b>${won(CM.pk.pick)}</b>`:(on?`지금 적용 중: 월 <b>${won(amt)}</b>`:'위에서 전월 실적 구간을 고른 뒤 [적용하기]를 누르세요')}</span><button type="button" class="pri" data-apply="1" ${CM.pk?'':'disabled'}>적용하기</button></div>
  <div class="lcd">${row('연회비',c.fee)}${row('할인 기간',(c.promo.length?'1~'+c.pm+'개월 프로모션 · ':(c.bm?'1~'+c.bm+'개월 · ':''))+c.after)}${row('등록',c.how)}${c.only?row('대상',c.only):''}${c.promo.length?row('프로모션 조건',PROMO_COND):''}${c.extra.length?`<div><span>부가 혜택</span><em>${c.extra.map(esc).join('<br>')}</em></div>`:''}</div>
  <div class="cmnote">원텐 카드 상세 기준 (2026.12.16) · 카드사 사정으로 혜택이 바뀔 수 있어 발급 전 카드사 안내를 다시 확인해 주세요</div></div></div>`}
 $('cmX').onclick=cmClose;$('cm').onclick=e=>{if(e.target.id==='cm')cmClose()};
@@ -1312,8 +1314,9 @@ $('cmPrint').onclick=()=>{document.body.classList.add('pcard');window.print();se
 document.querySelectorAll('.cpick[data-kind]').forEach(b=>b.onclick=()=>cmOpen(b.dataset.kind));
 $('cmB').onclick=e=>{const f=e.target.closest('[data-f]');if(f){CM.filt=f.dataset.f;cmRender();return}
  if(e.target.closest('[data-none]')){pickCard(cmList(),'',CM.kind==='l');cmClose();return}
- const c=e.target.closest('.cmc');if(c){CM.det=+c.dataset.i;cmRender();return}
- const p=e.target.closest('[data-pick]');if(p){const L=cmList();pickCard(L,String(CM.det),CM.kind==='l');
+ const c=e.target.closest('.cmc');if(c){CM.det=+c.dataset.i;CM.pk=null;cmRender();return}
+ const q=e.target.closest('[data-pick]');if(q){CM.pk={pick:+q.dataset.pick,af:+q.dataset.af,pm:+q.dataset.pm,t:q.dataset.t,i:+q.dataset.ix,lab:q.dataset.t.replace(/ ·.*$/,'')+' '+q.firstChild.textContent};cmRender();return}
+ const p0=e.target.closest('[data-apply]');if(p0&&CM.pk){const p={dataset:{pick:CM.pk.pick,af:CM.pk.af,pm:CM.pk.pm}};CM.pk=null;const L=cmList();pickCard(L,String(CM.det),CM.kind==='l');
   if(CM.kind==='l'){st.lcard=+p.dataset.pick;st.lcAf=+p.dataset.af;st.lcPm=+p.dataset.pm;$('lcard').value=st.lcard.toLocaleString('ko-KR')}else{st.card=+p.dataset.pick;$('card').value=st.card.toLocaleString('ko-KR')}
   renderResult();cmClose()}};
 
