@@ -152,6 +152,9 @@ main{flex:1;display:flex;min-height:0}
 .fld input,.fld select,.fld textarea{border:1px solid #C9CDD3;border-radius:10px;padding:10px 12px;font-size:16px;background:#fff;width:100%}
 .fld input:disabled,.fld select:disabled,.fld textarea:disabled{background:var(--bg);color:var(--ink2)}
 .fld.wide{grid-column:1/-1}
+.pbbox .pbmemo{flex:1 1 220px;min-width:180px;border:1px solid #C9CDD3;border-radius:10px;padding:8px 10px;font-size:15px}
+.pbm{display:block;color:#B45309;font-weight:600;font-size:13px}
+.pbbox .pbm{display:inline-block}
 .irow.auto input{background:#FFF9E0;border-color:#F0D77A}
 .irow .ihint{flex-basis:100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:#6B7280;margin-top:-2px}
 .irow .ihint .tog{width:auto;font-size:13px;padding:4px 12px;border-radius:999px;border-color:#2E7D32;color:#2E7D32;font-weight:700}
@@ -1022,6 +1025,7 @@ async function loadSettleMe() {
   ST.v4 = false; // 페이백 입금 상태(015번 SQL)
   if (ST.v2) { try { const t = await sb.from('settle_cases_v').select('plan_change_date2').limit(1); ST.v3 = !t.error; } catch (e) {} }
   if (ST.v3) { try { const t = await sb.from('settle_cases_v').select('payback_status').limit(1); ST.v4 = !t.error; } catch (e) {} }
+  if (ST.v4) { try { const t = await sb.from('settle_cases_v').select('payback_req_memo').limit(1); ST.v5 = !t.error; } catch (e) {} } // 입금요청 메모 (018)
 }
 async function sMoneyFor(ids) {
   const out = {};
@@ -1265,14 +1269,22 @@ function sPbBox(c) {
   if (st === 'requested' && (mine || boss)) b += `<button type="button" class="ghost" data-pb="unreq" data-id="${esc(c.id)}">요청 취소</button>`;
   if (st !== 'paid' && boss) b += `<button type="button" class="primary" data-pb="paid" data-id="${esc(c.id)}">입금 확인</button>`;
   if (st === 'paid' && boss) b += `<button type="button" class="ghost" data-pb="unpaid" data-id="${esc(c.id)}">입금 확인 취소</button>`;
-  const note = st === 'unpaid' ? '고객에게 아직 페이백을 보내지 않았습니다. 보낼 때가 되면 [입금요청]을 누르세요.' : st === 'requested' ? '관리자에게 입금을 요청했습니다. 관리자가 보내고 [입금 확인]을 누르면 입금완료가 됩니다.' : st === 'paid' ? '고객에게 페이백을 보냈습니다.' : '';
+  const can = (st === 'unpaid' || st === 'requested') && (mine || boss) && ST.v5;
+  const memo = c.payback_req_memo || '';
+  if (can) b = `<input class="pbmemo" data-id="${esc(c.id)}" maxlength="200" placeholder="입금요청 메모 (예: 계좌 따로 받음, 금액 변경)" value="${esc(memo)}">` + b + (st === 'requested' ? `<button type="button" class="ghost" data-pb="memo" data-id="${esc(c.id)}">메모 저장</button>` : '');
+  else if (memo && ST.v5) b = `<span class="pbm">메모: ${esc(memo)}</span>` + b;
+  const note = st === 'unpaid' ? '고객에게 아직 페이백을 보내지 않았습니다. 보낼 때가 되면 [입금요청]을 누르세요. 계좌나 금액이 다르면 메모에 적어 주세요.' : st === 'requested' ? '관리자에게 입금을 요청했습니다. 관리자가 보내고 [입금 확인]을 누르면 입금완료가 됩니다.' : st === 'paid' ? '고객에게 페이백을 보냈습니다.' : '';
   return `<div class="pbbox"><b>페이백 입금</b>${pbBadge(st)}${b}<span class="snote">${note}</span></div>`;
 }
 async function sPbAct(act, id) {
-  const call = act === 'req' || act === 'unreq' ? sb.rpc('settle_payback_request', { p_id: id, p_on: act === 'req' }) : sb.rpc('settle_payback_paid', { p_id: id, p_paid: act === 'paid' });
+  const mi = document.querySelector(`.pbmemo[data-id="${CSS.escape(id)}"]`); const memo = mi ? mi.value.trim() : null;
+  sPbAct.memo = memo;
+  const call = act === 'req' || act === 'memo' ? sb.rpc('settle_payback_request', ST.v5 ? { p_id: id, p_on: true, p_memo: memo == null ? '' : memo } : { p_id: id, p_on: true })
+    : act === 'unreq' ? sb.rpc('settle_payback_request', { p_id: id, p_on: false })
+    : sb.rpc('settle_payback_paid', { p_id: id, p_paid: act === 'paid' });
   const { data, error } = await call;
   if (error) { toast('바꾸지 못했습니다. 다시 눌러 주세요.'); console.warn(error.message); return null; }
-  toast(act === 'req' ? '관리자에게 입금을 요청했습니다.' : act === 'unreq' ? '입금요청을 취소했습니다.' : act === 'paid' ? '입금완료로 바꿨습니다.' : '미입금으로 되돌렸습니다.');
+  toast(act === 'memo' ? '입금요청 메모를 고쳤습니다.' : act === 'req' ? '관리자에게 입금을 요청했습니다.' : act === 'unreq' ? '입금요청을 취소했습니다.' : act === 'paid' ? '입금완료로 바꿨습니다.' : '미입금으로 되돌렸습니다.');
   if (typeof todoCount === 'function') todoCount();
   return data;
 }
@@ -1987,7 +1999,7 @@ function initDocs() {
     const pbb = e.target.closest('[data-pb]');
     if (pbb) {
       pbb.disabled = true; const st = await sPbAct(pbb.dataset.pb, pbb.dataset.id);
-      if (st) { const r = DC.rows.find(x => x.id === pbb.dataset.id); if (r) { r.payback_status = st; renderDocList(); renderDocView(r); } } else pbb.disabled = false;
+      if (st) { const r = DC.rows.find(x => x.id === pbb.dataset.id); if (r) { r.payback_status = st; if ((pbb.dataset.pb === 'req' || pbb.dataset.pb === 'memo') && ST.v5) r.payback_req_memo = sPbAct.memo || null; renderDocList(); renderDocView(r); } } else pbb.disabled = false;
       return;
     }
     if (e.target.closest('#dOpen')) { const id = DC.sel; if (id) enterSettle().then(() => openCase(id)); return; }
@@ -2155,10 +2167,11 @@ function renderTodos() {
   if (!rows.length) { $('tdBox').innerHTML = `<div class="empty">${TD.tab === 'now' ? '지금 연락할 고객이 없어요.<br>요금제 변경일·부가서비스 해지 가능일은 ' + TD_AHEAD + '일 전부터 여기에 뜹니다.' : TD.tab === 'later' ? '예정된 할일이 없어요.' : '완료한 할일이 없어요.'}</div>`; return; }
   $('tdBox').innerHTML = rows.map(r => {
     const n = tdDays(r.due_date), dd = n === 0 ? '오늘' : n > 0 ? 'D-' + n : (-n) + '일 지남';
-    const what = r.kind === 'payreq' ? '고객 페이백 ' + r.title + ' 입금' : r.kind === 'plan' || r.kind === 'plan2' ? '요금제 변경 ' + (r.kind === 'plan2' ? '2차' : '1차') + ' 안내' + (r.title ? ' (' + r.title + ')' : '') : r.kind === 'addon' ? r.title + ' 해지 가능 안내' : r.title;
+    const [t1, tmemo] = String(r.title || '').split('\n');
+    const what = r.kind === 'payreq' ? '고객 페이백 ' + t1 + ' 입금' : r.kind === 'plan' || r.kind === 'plan2' ? '요금제 변경 ' + (r.kind === 'plan2' ? '2차' : '1차') + ' 안내' + (r.title ? ' (' + r.title + ')' : '') : r.kind === 'addon' ? r.title + ' 해지 가능 안내' : r.title;
     const tel = String(r.customer_phone || '').replace(/\D/g, '');
     return `<div class="td${r.done ? ' done' : ''}"><span class="tk ${esc(r.kind)}">${esc(TD_KIND[r.kind] || '')}</span>
-      <div class="tm"><b>${esc(what)}</b><span><button type="button" class="lnk" data-td-case="${esc(r.case_id)}">${esc(r.customer_name || '(이름 없음)')}</button>${tel ? ` · <a href="tel:${esc(tel)}">${esc(fmtPhone(tel))}</a>` : ''}${r.seller_name ? ' · 판매 ' + esc(r.seller_name) : ''}</span></div>
+      <div class="tm"><b>${esc(what)}</b>${r.kind === 'payreq' && tmemo ? `<span class="pbm">메모: ${esc(tmemo)}</span>` : ''}<span><button type="button" class="lnk" data-td-case="${esc(r.case_id)}">${esc(r.customer_name || '(이름 없음)')}</button>${tel ? ` · <a href="tel:${esc(tel)}">${esc(fmtPhone(tel))}</a>` : ''}${r.seller_name ? ' · 판매 ' + esc(r.seller_name) : ''}</span></div>
       <div class="tdd"><b class="${!r.done && n < 0 ? 'late' : ''}">${esc(dd)}</b>${esc(r.due_date)}</div>
       ${r.kind === 'payreq' ? `<button type="button" class="tdone" data-pbtodo="${esc(r.case_id)}|${r.done ? '0' : '1'}">${r.done ? '입금 확인 취소' : '입금 확인'}</button>` : `<button type="button" class="tdone" data-td-done="${esc(r.kind === 'plan2' ? 'plan' : r.kind)}|${esc(r.ref_id)}|${esc(r.due_date)}|${r.done ? '0' : '1'}">${r.done ? '되돌리기' : '완료'}</button>`}</div>`;
   }).join('');
