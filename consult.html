@@ -1330,7 +1330,11 @@ $('gsIn').onblur=()=>renderResult();$('gsIn').onfocus=e=>{const v=e.target.value
 $('gsAuto').onclick=e=>{if(e.target.id==='gsReset'){e.preventDefault();st.gsOv=null;renderResult()}};
 $('disc').oninput=e=>{const v=+e.target.value.replace(/[^0-9]/g,'');st.disc=v;st.discEdited=true;$('discAuto').textContent='직접 고친 값이에요';renderResult()};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(summary());$('copy').textContent='복사됐어요'}catch(e){$('copy').textContent='복사가 막혔어요'}setTimeout(()=>$('copy').textContent='결과 복사',1500)};
-$('save').onclick=()=>{const d=new Date();savedList.unshift({when:`${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`,memo:$('memo').value,title:db[st.c][st.m].n,st:{...st}});savedList=savedList.slice(0,30);try{localStorage.setItem(KEY+'-saved',JSON.stringify(savedList))}catch(e){}renderSaved()};
+/* 따르릉워크온 [신규 개통 등록 → 상담 불러오기]에 넘길 값 (저장할 때 함께 적어 둠) */
+function wkExport(){try{const r=calc(),m=r.m;return {v:1,carrier:st.c,model:(mno(m)?mno(m)+' ':'')+m.n+colName(),join_type:st.t,plan:r.plan.n,plan_fee:r.fp.base,
+ contract:st.meth==='선택약정'?'선약'+stermOf():'공시',months:r.n,factory_price:m.p,gs:r.gs,extra_support:r.disc,payback:r.pb||0,principal:r.P,open_date:st.odate||'',
+ ins:st.ins?{n:st.ins.n,p:st.ins.p}:null,adds:(st.adds||[]).map(x=>({t:x.t,n:x.n,p:x.p})),fee:Math.round(r.fee),summary:summary()}}catch(e){return null}}
+$('save').onclick=()=>{const d=new Date();savedList.unshift({when:`${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`,memo:$('memo').value,title:db[st.c][st.m].n,st:{...st},x:wkExport()});savedList=savedList.slice(0,30);try{localStorage.setItem(KEY+'-saved',JSON.stringify(savedList))}catch(e){}renderSaved()};
 $('sq').oninput=renderSaved;
 $('pm').oninput=renderPen;
 

@@ -60,6 +60,14 @@ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 #sNewBlank{flex:1 1 100%;min-height:40px;font-size:14px}
 #sPick{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
 #sPick.hidden{display:none}
+#coPick{position:fixed;inset:0;z-index:51;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px}
+#coPick.hidden{display:none}
+#coPick .sheetbox{background:#fff;width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:16px;padding:18px 16px 16px;display:flex;flex-direction:column;gap:8px}
+#coPick h3{margin:0;font-size:18px}
+.coRow{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px 13px;font-size:15px}
+.coRow:hover{border-color:var(--blue);background:#F5F8FF}
+.coRow b{font-size:16px}.coRow span{color:#6B7280;font-size:13px}.coRow.used{opacity:.6}
+.coRow .u{color:#2E7D32;font-weight:700}
 #sPick .sheetbox{background:#fff;width:100%;max-width:480px;border-radius:16px 16px 0 0;padding:18px 16px 22px;display:flex;flex-direction:column;gap:10px}
 #sPick h3{margin:0 0 4px;font-size:18px}
 #sPick button{min-height:60px;border-radius:12px;font-size:18px;font-weight:700}
@@ -575,10 +583,12 @@ body.ssheet #sSheet{display:flex}
     <h3>개통서류 올리기</h3>
     <button type="button" class="pk" id="sPickCam">📷 사진 찍기</button>
     <button type="button" class="pk2" id="sPickFile">🖼 앨범·파일에서 고르기</button>
+    <button type="button" class="pk2" id="sPickConsult">📋 매장 상담에서 불러오기</button>
     <button type="button" class="pk2" id="sPickBlank">✏️ 사진 없이 쓰기</button>
     <button type="button" class="cancel" id="sPickCancel">취소</button>
   </div>
 </div>
+<div id="coPick" class="hidden" role="dialog" aria-label="매장 상담 불러오기"><div class="sheetbox" id="coPickBox"></div></div>
 <div id="impDlg" class="hidden" role="dialog" aria-label="과거 정산서 가져오기"><div class="cbox">
   <h3 style="margin:0 0 6px">과거 정산서 가져오기</h3>
   <div class="snote" style="margin:0 0 10px">엑셀 정산서에서 만들어 둔 가져오기 파일(.json)을 고르면 달마다 차례로 넣습니다. 이미 들어 있는 달은 건너뜁니다. 대표 계정만 쓸 수 있습니다.</div>
@@ -1171,7 +1181,8 @@ function sPhotoHtml(c) {
   else if (c.photo_path && ST.photoUrl) h += '<div class="snote">사진은 서버에 보관됩니다.</div>';
   const af = c.auto_fields || {};
   if (!sFixed(c) && (Object.keys(af).some(k => k[0] !== '_') || (af._warn || []).length)) {
-    h += '<div class="sauto"><b>사진에서 읽은 값을 채웠습니다.</b> "자동 입력" 표시가 있는 칸을 서류와 대조해 고친 뒤 [작성 완료]를 눌러 확정하세요. 확정한 건만 월정산에 들어갑니다.';
+    h += af._consult ? '<div class="sauto"><b>매장 상담에서 불러온 값을 채웠습니다.</b> "자동 입력" 표시가 있는 칸을 확인·수정하고 거래처를 넣은 뒤 [작성 완료]를 눌러 확정하세요. 확정한 건만 월정산에 들어갑니다.'
+      : '<div class="sauto"><b>사진에서 읽은 값을 채웠습니다.</b> "자동 입력" 표시가 있는 칸을 서류와 대조해 고친 뒤 [작성 완료]를 눌러 확정하세요. 확정한 건만 월정산에 들어갑니다.';
     if (af._info) h += `<div class="inf">${esc(af._info)}</div>`;
     if ((af._warn || []).length) h += '<ul>' + af._warn.map(w => `<li>${esc(w)}</li>`).join('') + '</ul>';
     h += '</div>';
@@ -1242,6 +1253,48 @@ async function sAutoRead(c, file) {
   const y = $('sForm').scrollTop;
   renderSettleForm();
   $('sForm').scrollTop = y;
+}
+// ---------- 매장 상담에서 불러오기: 고객상담(consult.html)에서 [저장]한 상담을 새 건으로 채움 (같은 기기·같은 브라우저에 저장된 상담만) ----------
+const CO_KEY = 'store-consult-v2-saved', CO_USED = 'wk-consult-used';
+function coList() { try { return (JSON.parse(localStorage.getItem(CO_KEY)) || []).filter(e => e && e.x); } catch (e) { return []; } }
+function coUsed() { try { return JSON.parse(localStorage.getItem(CO_USED)) || []; } catch (e) { return []; } }
+const coId = (e) => (e.when || '') + '|' + (e.title || '') + '|' + (e.memo || '');
+function coOpen() {
+  const L = coList(), used = coUsed();
+  $('coPickBox').innerHTML = `<h3>매장 상담에서 불러오기</h3><div class="snote" style="margin:0">고객상담 화면에서 [저장]한 상담 중 하나를 고르면 새 개통건에 채워집니다. 이 기기에서 저장한 상담만 보입니다.</div>
+    ${L.length ? L.map((e, i) => { const x = e.x; const u = used.includes(coId(e));
+      return `<button type="button" class="coRow${u ? ' used' : ''}" data-co="${i}"><b>${esc(e.memo || '(메모 없음)')}</b><span>${esc(e.when || '')} · ${esc(x.carrier)} ${esc(x.model)} · ${esc(x.join_type)} · ${esc(x.plan)}${u ? ' · <span class="u">불러온 적 있음</span>' : ''}</span></button>`; }).join('')
+      : '<div class="empty" style="padding:24px 8px">불러올 상담이 없습니다.<br>고객상담 화면에서 고객명을 적고 [저장]을 누르면 여기에 나옵니다.</div>'}
+    <button type="button" class="ghost" id="coPickClose" style="min-height:44px">닫기</button>`;
+  $('coPick').classList.remove('hidden');
+}
+function coApply(e) {
+  const x = e.x || {}; newCase(null); const c = ST.cur; const auto = {};
+  const set = (k, v) => { if (v == null || v === '' || v === 0) return; c[k] = v; auto[k] = true; };
+  const memo = String(e.memo || '');
+  const ph = memo.match(/01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/);
+  const nm = memo.replace(ph ? ph[0] : '', ' ').match(/[가-힣]{2,4}/);
+  set('customer_name', nm ? nm[0] : null);
+  set('customer_phone', ph ? ph[0].replace(/\D/g, '') : null);
+  set('carrier', S_CARRIERS.includes(x.carrier) ? x.carrier : null);
+  set('model', x.model); set('plan', x.plan);
+  set('join_type', ['신규', '번호이동', '기기변경'].includes(x.join_type) ? x.join_type : null);
+  set('contract', ['공시', '선약12', '선약24'].includes(x.contract) ? x.contract : null);
+  set('extra_support', Number(x.extra_support) || 0);
+  set('payback', Number(x.payback) || 0);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(x.open_date || '')) set('open_date', x.open_date);
+  if (ST.v2) {
+    set('factory_price', Number(x.factory_price) || 0);
+    const m = Number(x.months) || 0; set('install', m ? (['할부12', '할부24', '할부36'].includes('할부' + m) ? '할부' + m : null) : '완납');
+  }
+  const adds = (x.adds || []).map(a => a.n).concat(x.ins ? ['보험 ' + x.ins.n] : []);
+  c.memo = '[매장 상담 ' + (e.when || '') + ' 불러옴]' + (memo ? ' ' + memo : '') + (adds.length ? '\n부가: ' + adds.join(', ') : '') + (x.summary ? '\n' + x.summary : '');
+  auto.memo = true;
+  c.auto_fields = { ...auto, _consult: true, _warn: ['고객명·연락처는 상담 메모에서 뽑은 것이라 꼭 확인해 주세요.'], _info: '매장 상담 ' + (e.when || '') + ' 저장분 · 월 요금 ' + won(x.fee || 0) + (x.principal != null ? ' · 할부원금 ' + won(x.principal) : '') };
+  c.status = 'autofilled';
+  try { const u = coUsed(); if (!u.includes(coId(e))) { u.unshift(coId(e)); localStorage.setItem(CO_USED, JSON.stringify(u.slice(0, 100))); } } catch (er) {}
+  renderSettleForm(); ST.dirty = true;
+  toast('상담 내용을 채웠습니다. 확인하고 거래처를 넣은 뒤 저장해 주세요.');
 }
 function newCase(file) {
   if (ST.photoUrl) URL.revokeObjectURL(ST.photoUrl);
@@ -2391,6 +2444,12 @@ function initSettle() {
   $('sPickFile').addEventListener('click', () => { $('sPick').classList.add('hidden'); $('sFile').click(); });
   $('sPickBlank').addEventListener('click', () => { $('sPick').classList.add('hidden'); newCase(null); });
   $('sPickCancel').addEventListener('click', () => $('sPick').classList.add('hidden'));
+  $('sPickConsult').addEventListener('click', () => { $('sPick').classList.add('hidden'); coOpen(); });
+  $('coPick').addEventListener('click', (e) => {
+    if (e.target.closest('#coPickClose') || e.target === $('coPick')) { $('coPick').classList.add('hidden'); return; }
+    const b = e.target.closest('[data-co]'); if (!b) return;
+    const it = coList()[+b.dataset.co]; $('coPick').classList.add('hidden'); if (it) coApply(it);
+  });
   $('sPick').addEventListener('click', (e) => { if (e.target.id === 'sPick') $('sPick').classList.add('hidden'); });
   $('sNewBlank').addEventListener('click', () => { if (sDiscardOk()) newCase(null); });
   $('sMonth').addEventListener('change', (e) => { ST.month = e.target.value; loadSettle(); });
