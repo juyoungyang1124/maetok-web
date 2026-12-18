@@ -153,6 +153,11 @@ main{flex:1;display:flex;min-height:0}
 .fld input:disabled,.fld select:disabled,.fld textarea:disabled{background:var(--bg);color:var(--ink2)}
 .fld.wide{grid-column:1/-1}
 .irow.auto input{background:#FFF9E0;border-color:#F0D77A}
+.irow .ihint{flex-basis:100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:#6B7280;margin-top:-2px}
+.irow .ihint .tog{width:auto;font-size:13px;padding:4px 12px;border-radius:999px;border-color:#2E7D32;color:#2E7D32;font-weight:700}
+.irow.miss .ihint .tog{border-color:var(--red);color:var(--red)}
+.irow.miss .in{text-decoration:line-through;color:#9CA3AF}
+.irow.miss .ia{color:var(--red)}
 .irow.def .in{color:var(--ink-2,#555)}
 .fld.auto span::after{content:' · 자동 입력, 확인 필요';color:var(--blue-d);font-weight:700}
 .sauto{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#E8EEFC;color:var(--ink);font-size:14px;line-height:1.5}
@@ -302,6 +307,16 @@ body.ssheet #sSheet{display:flex}
 #impDlg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px}
 #impDlg .cbox{background:#fff;border-radius:14px;width:100%;max-width:620px;max-height:92vh;overflow:auto;padding:18px 18px 16px}
 #impDlg.hidden{display:none}
+#vdDlg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px}
+#vdDlg .cbox{background:#fff;border-radius:14px;width:100%;max-width:820px;max-height:92vh;overflow:auto;padding:18px 18px 16px}
+#vdDlg.hidden{display:none}
+#vdDlg .vdk{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+#vdDlg .vdk input,#vdDlg .vdr input{border:1px solid #C9CDD3;border-radius:10px;padding:8px 10px;font-size:15px}
+#vdDlg .vdh,#vdDlg .vdr{display:grid;grid-template-columns:1.3fr 1fr 1fr 1.6fr 40px;gap:6px;margin-bottom:6px}
+#vdDlg .vdh{font-size:12px;color:#6B7280}
+#vdDlg .vdr .num{text-align:right}#vdDlg .vdr .vm{color:var(--red)}
+#vdDlg .vdr button{border:1px solid #C9CDD3;background:#fff;border-radius:10px}
+@media (max-width:640px){#vdDlg .vdh{display:none}#vdDlg .vdr{grid-template-columns:1fr 1fr 40px}#vdDlg .vdr .vn{grid-column:1/3}#vdDlg .vdr .vt{grid-column:1/4}}
 #sumCost{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px}
 #sumCost.hidden{display:none}
 #sumCost .cbox{background:#fff;border-radius:14px;width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:18px 18px 16px}
@@ -472,6 +487,7 @@ body.ssheet #sSheet{display:flex}
           <input id="sMonth" type="month" aria-label="정산월 고르기" title="정산월">
           <input id="sQ" type="search" placeholder="이름, 전화번호, 기종, 거래처, 판매자 찾기" aria-label="정산 건 찾기">
           <button class="ghost" id="sSheetBtn" type="button">정산서 보기</button>
+          <button class="ghost hidden" id="sVdBtn" type="button">거래처 기본 부가</button>
           <button class="ghost hidden" id="sImpBtn" type="button">과거 정산서 가져오기</button>
         </div>
         <div id="sSum"></div>
@@ -536,6 +552,7 @@ body.ssheet #sSheet{display:flex}
     <button class="primary" type="button" id="impStart" disabled>가져오기 시작</button>
   </div>
 </div></div>
+<div id="vdDlg" class="hidden" role="dialog" aria-label="거래처 기본 부가서비스"><div class="cbox" id="vdBox"></div></div>
 <div id="sumCost" class="hidden" role="dialog" aria-label="달마다 적는 비용"><div class="cbox" id="sumCostBox"></div></div>
 <div id="toast" role="status"></div>
 
@@ -994,6 +1011,7 @@ async function loadSettleMe() {
   ST.realOwner = mine.some(m => m.role === 'owner');   // 과거 정산서 가져오기는 대표만
   ST.members = mem || [];
   { const b = $('sImpBtn'); if (b) b.classList.toggle('hidden', !ST.realOwner); }
+  { const b = $('sVdBtn'); if (b) b.classList.toggle('hidden', !ST.owner); }
   ST.myName = (mine.find(m => m.display_name) || {}).display_name || '';
   const { data: v } = await sb.from('settle_vendors').select('name,sort,active').order('sort');
   ST.vendors = (v || []).filter(x => x.active).map(x => x.name);
@@ -1214,11 +1232,13 @@ function sField(c, key, label, o) {
   }
   return `<label class="fld${o.wide ? ' wide' : ''}${auto}"><span>${esc(label)}</span>${input}</label>`;
 }
-function sItemRow(i, dis, mark) { // mark: 'def' = 기본으로 깔아 둔 제휴카드 칸, 'auto' = 거래처 최근 등록건에서 채운 칸
-  return `<div class="irow${mark ? ' ' + mark : ''}"${mark ? ` data-${mark}="1"` : ''} data-id="${esc(i && i.id ? i.id : newId())}"><input class="in" type="text" list="dlItems" placeholder="부가서비스 이름 (예: 올케어)" value="${esc(i ? i.name : '')}"${dis}>
+function sItemRow(i, dis, mark, x) { // mark: 'def' = 기본으로 깔아 둔 제휴카드 칸, 'auto' = 거래처 기본 부가·최근 등록건에서 채운 칸. x: { add, miss, note } 거래처 기본 부가
+  const pol = x && (x.miss || x.note) ? ` data-add="${Number(x.add) || 0}" data-miss="${Number(x.miss) || 0}" data-state="in"` : '';
+  const hint = x && (x.miss || x.note) ? `<div class="ihint">${x.miss ? `<button type="button" class="tog" data-tog="1">유치</button><span>미유치면 ${esc(won(x.miss))}</span>` : ''}${x.note ? `<span>${esc(x.note)}</span>` : ''}</div>` : '';
+  return `<div class="irow${mark ? ' ' + mark : ''}"${mark ? ` data-${mark}="1"` : ''}${pol} data-id="${esc(i && i.id ? i.id : newId())}"><input class="in" type="text" list="dlItems" placeholder="부가서비스 이름 (예: 올케어)" value="${esc(i ? i.name : '')}"${dis}>
     <input class="ia num" type="text" inputmode="numeric" placeholder="지원금 (차감은 -)" value="${i && i.amount ? esc(won(i.amount)) : ''}"${dis}>
     ${ST.v2 ? sDatePick('class="ie" aria-label="해지 가능일" title="해지 가능일"', i && i.end_date, dis) : ''}
-    <button type="button" data-item-del="1" aria-label="이 줄 지우기"${dis}>✕</button></div>`;
+    <button type="button" data-item-del="1" aria-label="이 줄 지우기"${dis}>✕</button>${hint}</div>`;
 }
 // 구두·그레이드·차감 줄. 부가 항목 표에 이름 '구두' 또는 '구두:내용' 처럼 저장되어 총리베에 더해짐(차감은 - 금액으로 저장되어 빠짐)
 const S_KINDS = [['구두', '구두 내용 (예: 팀장 구두, 비워도 됨)'], ['그레이드', '그레이드 내용 (비워도 됨)'], ['차감', '차감 내용 (예: 부가 미유지)']];
@@ -1361,6 +1381,7 @@ function sCollect() {
     if (r.classList.contains('gu')) { const k = r.dataset.kind; return (name || amount) ? { id: r.dataset.id, name: k + (name ? ':' + name : ''), amount: k === '차감' ? -Math.abs(amount) : amount, end_date: null } : null; }
     const end_date = (r.querySelector('.ie') || {}).value || null;
     if (r.dataset.def && !amount && !end_date) return null; // 비어 있는 제휴카드 기본 칸
+    if (r.dataset.state === 'miss') { const m = -Math.abs(amount || toInt(r.dataset.miss)); return m ? { id: r.dataset.id, name: '차감:' + (name || '부가') + ' 미유치', amount: m, end_date: null } : null; } // 미유치: 차감으로 저장
     return { id: r.dataset.id, name, amount, end_date };
   }).filter(i => i && (i.name || i.amount));
   const promises = [...$('sForm').querySelectorAll('.prow')].map(r => ({ id: r.dataset.id, content: r.querySelector('.pc').value.trim(), due_date: r.querySelector('.pd').value || null })).filter(x => x.content || x.due_date);
@@ -1391,18 +1412,19 @@ async function sVendorAddons(vendor) {
   const list = (data || []).filter(a => a && a.name);
   // 이름에 '구두'·'그레이드'가 들어간 것(예: 별도구두 건당 3)은 부가서비스가 아니라 위의 구두·그레이드 칸으로
   const kindOf = (n) => /구두/.test(n) ? '구두' : /그레이드/.test(n) ? '그레이드' : null;
-  list.filter(a => kindOf(a.name)).forEach(a => {
-    const k = kindOf(a.name), kb = $('sForm').querySelector(`[data-kind-box="${k}"]`); if (!kb) return;
+  const kindOf2 = (a) => a.src !== 'def' && Number(a.amount) < 0 ? '차감' : kindOf(a.name); // 최근 기록에서 - 금액은 차감 칸으로
+  list.filter(a => kindOf2(a)).forEach(a => {
+    const k = kindOf2(a), kb = $('sForm').querySelector(`[data-kind-box="${k}"]`); if (!kb) return;
     let r = [...kb.querySelectorAll('.irow')].find(x => !x.querySelector('.in').value.trim() && !toInt(x.querySelector('.ia').value));
     if (!r) { kb.insertAdjacentHTML('beforeend', sKindRow(k, null, '')); r = kb.lastElementChild; }
-    r.querySelector('.in').value = a.name; r.querySelector('.ia').value = Number(a.amount) ? won(Number(a.amount)) : '';
+    r.querySelector('.in').value = a.name; r.querySelector('.ia').value = Number(a.amount) ? won(k === '차감' ? -Math.abs(Number(a.amount)) : Number(a.amount)) : '';
     r.classList.add('auto'); r.dataset.auto = '1';
   });
   const def = box.querySelector('.irow[data-def]');
-  const html = list.filter(a => !kindOf(a.name)).map(a => sItemRow({ name: a.name, amount: Number(a.amount) || 0 }, '', 'auto')).join('');
+  const html = list.filter(a => !kindOf2(a)).map(a => sItemRow({ name: a.name, amount: Number(a.amount) || 0 }, '', 'auto', a.src === 'def' ? { add: a.amount, miss: Number(a.miss_amount) || 0, note: a.note } : null)).join('');
   if (def) def.insertAdjacentHTML('beforebegin', html); else box.insertAdjacentHTML('beforeend', html);
   sRecalc();
-  if (list.length) toast(`${vendor} 최근 등록건에서 자주 들어간 부가서비스 ${list.length}개를 채웠습니다. 다르면 고치거나 ✕로 지우세요.`);
+  if (list.length) toast(list[0].src === 'def' ? `${vendor} 기본 부가서비스 ${list.length}개를 채웠습니다. 미유치면 [유치]를 눌러 [미유치]로 바꾸세요.` : `${vendor} 최근 건에서 자주 들어간 부가서비스 ${list.length}개를 채웠습니다. 다르면 고치거나 ✕로 지우세요.`);
 }
 async function saveCase(nextStatus) {
   const c = ST.cur; if (!c || ST.busy) return;
@@ -1974,6 +1996,54 @@ function initDocs() {
   });
   $('stores').addEventListener('click', (e) => { if (DC.on && e.target.closest('[data-store]')) { dClose(); setTimeout(loadDocs, 0); } });
 }
+// ---------- 거래처 기본 부가서비스 (대표·매니저가 고침). 신규 개통 등록에서 거래처를 넣으면 이 값이 먼저 채워짐 ----------
+const VD = { all: [], cur: '' };
+async function vdOpen() {
+  const { data, error } = await sb.from('settle_vendor_defs').select('id,vendor,name,amount,miss_amount,note,sort').eq('store_id', S.store).order('vendor').order('sort');
+  if (error) { toast('거래처 기본 부가 표가 아직 없습니다. 017번 SQL을 먼저 실행해 주세요.'); return; }
+  VD.all = data || []; if (!VD.cur || !VD.all.some(d => d.vendor === VD.cur)) VD.cur = (VD.all[0] || {}).vendor || '';
+  $('vdDlg').classList.remove('hidden'); vdRender();
+}
+function vdRow(d) {
+  return `<div class="vdr"><input class="vn" placeholder="부가서비스 이름" value="${esc(d.name || '')}" list="dlItems"><input class="va num" inputmode="numeric" placeholder="유치 금액" value="${d.amount ? esc(won(d.amount)) : ''}"><input class="vm num" inputmode="numeric" placeholder="미유치 차감 (-)" value="${d.miss_amount ? esc(won(-Math.abs(d.miss_amount))) : ''}"><input class="vt" placeholder="메모 (예: 월초에는 -40,000)" value="${esc(d.note || '')}"><button type="button" data-vd-del="1" aria-label="이 줄 지우기">✕</button></div>`;
+}
+function vdRender() {
+  const keys = [...new Set(VD.all.map(d => d.vendor))];
+  if (VD.cur && !keys.includes(VD.cur)) keys.push(VD.cur);
+  const rows = VD.all.filter(d => d.vendor === VD.cur);
+  $('vdBox').innerHTML = `<h3 style="margin:0 0 6px">거래처 기본 부가서비스</h3>
+    <div class="snote" style="margin:0 0 10px">신규 개통 등록에서 거래처를 넣으면 여기 적은 부가서비스가 채워집니다. 거래처 이름은 앞부분만 맞으면 됩니다 (예: '텔나라' → '텔나라 무선'에도 적용, 유선 거래처는 제외). 여기 없는 거래처는 최근 등록건을 보고 채웁니다.</div>
+    <div class="vdk">${keys.map(k => `<button type="button" class="vchip${k === VD.cur ? ' on' : ''}" data-vd-key="${esc(k)}">${esc(k)}</button>`).join('')}
+      <input id="vdNew" list="dlVendors" placeholder="새 거래처 이름" style="width:150px"><button type="button" class="ghost" id="vdNewBtn">＋ 거래처</button></div>
+    ${VD.cur ? `<div class="vdh"><span>부가서비스</span><span>유치 금액</span><span>미유치 차감</span><span>메모</span><span></span></div><div id="vdRows">${rows.map(vdRow).join('')}</div>
+    <button type="button" class="ghost" id="vdAdd">＋ 줄 추가</button>` : '<div class="snote">위에서 거래처를 고르거나 새로 넣으세요.</div>'}
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px">
+      ${VD.cur ? `<button type="button" class="ghost" id="vdDelV" style="margin-right:auto">이 거래처 기본값 지우기</button>` : ''}
+      <button type="button" class="ghost" id="vdClose">닫기</button>${VD.cur ? '<button type="button" class="primary" id="vdSave">저장</button>' : ''}</div>`;
+}
+function vdCollect() {
+  return [...document.querySelectorAll('#vdRows .vdr')].map((r, n) => ({ store_id: S.store, vendor: VD.cur, name: r.querySelector('.vn').value.trim(), amount: toInt(r.querySelector('.va').value),
+    miss_amount: -Math.abs(toInt(r.querySelector('.vm').value)), note: r.querySelector('.vt').value.trim() || null, sort: n + 1 })).filter(d => d.name);
+}
+async function vdSave(rows) {
+  let { error } = await sb.from('settle_vendor_defs').delete().eq('store_id', S.store).eq('vendor', VD.cur);
+  if (!error && rows.length) ({ error } = await sb.from('settle_vendor_defs').insert(rows));
+  if (error) { toast('저장하지 못했습니다. 대표·매니저만 고칠 수 있습니다.'); return false; }
+  VD.all = VD.all.filter(d => d.vendor !== VD.cur).concat(rows); return true;
+}
+function vdBind() {
+  $('vdDlg').addEventListener('click', async (e) => {
+    const k = e.target.closest('[data-vd-key]'); if (k) { if (document.querySelector('#vdRows')) VD.all = VD.all.filter(d => d.vendor !== VD.cur).concat(vdCollect()); VD.cur = k.dataset.vdKey; vdRender(); return; }
+    if (e.target.closest('#vdNewBtn')) { const v = $('vdNew').value.trim(); if (!v) { $('vdNew').focus(); return; } if (document.querySelector('#vdRows')) VD.all = VD.all.filter(d => d.vendor !== VD.cur).concat(vdCollect()); VD.cur = v; vdRender(); $('vdAdd').click(); return; }
+    if (e.target.closest('#vdAdd')) { $('vdRows').insertAdjacentHTML('beforeend', vdRow({})); const ins = $('vdRows').querySelectorAll('.vn'); ins[ins.length - 1].focus(); return; }
+    const d = e.target.closest('[data-vd-del]'); if (d) { d.closest('.vdr').remove(); return; }
+    if (e.target.closest('#vdClose') || e.target === $('vdDlg')) { $('vdDlg').classList.add('hidden'); return; }
+    if (e.target.closest('#vdSave')) { if (await vdSave(vdCollect())) { toast(VD.cur + ' 기본 부가서비스를 저장했습니다.'); vdRender(); } return; }
+    if (e.target.closest('#vdDelV')) { if (!confirm(VD.cur + ' 기본 부가서비스를 모두 지울까요? (지우면 최근 등록건을 보고 채웁니다)')) return; if (await vdSave([])) { toast('지웠습니다.'); VD.cur = (VD.all[0] || {}).vendor || ''; vdRender(); } }
+  });
+  $('vdDlg').addEventListener('change', (e) => { if (e.target.classList.contains('num')) { let n = toInt(e.target.value); if (e.target.classList.contains('vm')) n = -Math.abs(n); e.target.value = n ? won(n) : ''; } });
+  $('sVdBtn').addEventListener('click', vdOpen);
+}
 // ---------- 과거 정산서 가져오기 (대표만): 엑셀 정산서에서 만들어 둔 파일을 달마다 넣는다 ----------
 const IMP = { data: null, busy: false, stop: false };
 function impLog(t) { const el = $('impLog'); el.style.display = 'block'; el.textContent += t + '\n'; el.scrollTop = el.scrollHeight; }
@@ -2039,6 +2109,7 @@ async function impRun() {
 }
 function initImport() {
   $('sImpBtn').addEventListener('click', impOpen);
+  vdBind();
   $('impFile').addEventListener('change', (e) => impPick(e.target.files[0]));
   $('impStart').addEventListener('click', impRun);
   $('impClose').addEventListener('click', () => { if (IMP.busy) { if (!confirm('가져오는 중입니다. 멈출까요? (지금 넣던 달까지만 넣고 멈춥니다)')) return; IMP.stop = true; } $('impDlg').classList.add('hidden'); });
@@ -2222,6 +2293,9 @@ function initSettle() {
   $('sForm').addEventListener('click', async (e) => {
     if (e.target.closest('#sBack')) { document.body.classList.remove('sform'); return; }
     if (e.target.closest('#sItemAdd')) { $('sItems').insertAdjacentHTML('beforeend', sItemRow(null, '')); const rows = $('sItems').querySelectorAll('.irow .in'); rows[rows.length - 1].focus(); return; }
+    const tg = e.target.closest('[data-tog]');
+    if (tg) { const r = tg.closest('.irow'), miss = r.dataset.state !== 'miss'; r.dataset.state = miss ? 'miss' : 'in'; r.classList.toggle('miss', miss); tg.textContent = miss ? '미유치' : '유치';
+      const m = -Math.abs(toInt(r.dataset.miss)); r.querySelector('.ia').value = miss ? (m ? won(m) : '') : (toInt(r.dataset.add) ? won(toInt(r.dataset.add)) : ''); ST.dirty = true; sRecalc(); return; }
     const del = e.target.closest('[data-item-del]'); if (del) { del.closest('.irow').remove(); ST.dirty = true; sRecalc(); return; }
     const ka = e.target.closest('[data-kind-add]');
     if (ka) { const box = $('sForm').querySelector(`[data-kind-box="${ka.dataset.kindAdd}"]`); box.insertAdjacentHTML('beforeend', sKindRow(ka.dataset.kindAdd, null, '')); const rows = box.querySelectorAll('.irow .in'); rows[rows.length - 1].focus(); return; }
