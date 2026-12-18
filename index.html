@@ -152,6 +152,8 @@ main{flex:1;display:flex;min-height:0}
 .fld input,.fld select,.fld textarea{border:1px solid #C9CDD3;border-radius:10px;padding:10px 12px;font-size:16px;background:#fff;width:100%}
 .fld input:disabled,.fld select:disabled,.fld textarea:disabled{background:var(--bg);color:var(--ink2)}
 .fld.wide{grid-column:1/-1}
+.irow.auto input{background:#FFF9E0;border-color:#F0D77A}
+.irow.def .in{color:var(--ink-2,#555)}
 .fld.auto span::after{content:' · 자동 입력, 확인 필요';color:var(--blue-d);font-weight:700}
 .sauto{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#E8EEFC;color:var(--ink);font-size:14px;line-height:1.5}
 .sauto b{color:var(--blue-d)}
@@ -1212,8 +1214,8 @@ function sField(c, key, label, o) {
   }
   return `<label class="fld${o.wide ? ' wide' : ''}${auto}"><span>${esc(label)}</span>${input}</label>`;
 }
-function sItemRow(i, dis) {
-  return `<div class="irow" data-id="${esc(i && i.id ? i.id : newId())}"><input class="in" type="text" list="dlItems" placeholder="부가서비스 이름 (예: 올케어)" value="${esc(i ? i.name : '')}"${dis}>
+function sItemRow(i, dis, mark) { // mark: 'def' = 기본으로 깔아 둔 제휴카드 칸, 'auto' = 거래처 최근 등록건에서 채운 칸
+  return `<div class="irow${mark ? ' ' + mark : ''}"${mark ? ` data-${mark}="1"` : ''} data-id="${esc(i && i.id ? i.id : newId())}"><input class="in" type="text" list="dlItems" placeholder="부가서비스 이름 (예: 올케어)" value="${esc(i ? i.name : '')}"${dis}>
     <input class="ia num" type="text" inputmode="numeric" placeholder="지원금 (차감은 -)" value="${i && i.amount ? esc(won(i.amount)) : ''}"${dis}>
     ${ST.v2 ? sDatePick('class="ie" aria-label="해지 가능일" title="해지 가능일"', i && i.end_date, dis) : ''}
     <button type="button" data-item-del="1" aria-label="이 줄 지우기"${dis}>✕</button></div>`;
@@ -1223,15 +1225,18 @@ const S_KINDS = [['구두', '구두 내용 (예: 팀장 구두, 비워도 됨)']
 const sKindOf = (n) => { const k = S_KINDS.find(([k]) => n === k || String(n || '').startsWith(k + ':')); return k ? k[0] : null; };
 const sItemCol = (n) => sKindOf(n) || n;          // 정산서 보기에서는 종류마다 한 칸으로 모음
 const sItemShow = (n) => { const k = sKindOf(n); return k && n.length > k.length + 1 ? k + ' · ' + n.slice(k.length + 1) : n; };
-function sKindRow(kind, i, dis) {
-  const ph = (S_KINDS.find(x => x[0] === kind) || [])[1] || '';
+function sKindRow(kind, i, dis, n) { // n: 기본 칸 번호 (구두1~4 처럼 보이게)
+  const ph = n ? `${kind}${n} 내용 (비워도 됨)` : (S_KINDS.find(x => x[0] === kind) || [])[1] || '';
   return `<div class="irow gu" data-kind="${esc(kind)}" data-id="${esc(i && i.id ? i.id : newId())}"><input class="in" type="text" placeholder="${esc(ph)}" value="${esc(i && i.name ? i.name.slice(kind.length + 1) : '')}"${dis}>
     <input class="ia num" type="text" inputmode="numeric" placeholder="${kind === '차감' ? '빠지는 금액' : '금액'}" value="${i && i.amount ? esc(won(i.amount)) : ''}"${dis}>
     <button type="button" data-item-del="1" aria-label="이 줄 지우기"${dis}>✕</button></div>`;
 }
+const S_KIND_MIN = { 구두: 4, 그레이드: 1 }; // 적을 때 미리 깔아 두는 빈 칸 수 (그 뒤는 항목 추가)
 function sKindBox(kind, edit, dis, note) {
+  const have = ST.items.filter(i => sKindOf(i.name) === kind), min = S_KIND_MIN[kind] || 0;
+  const rows = edit ? [...have, ...Array(Math.max(0, min - have.length)).fill(null)] : have;
   return `<div class="rowhead"><span class="snote">${esc(note)}</span>${edit ? `<button class="ghost" type="button" data-kind-add="${esc(kind)}">＋ 항목 추가</button>` : ''}</div>
-      <div data-kind-box="${esc(kind)}">${ST.items.filter(i => sKindOf(i.name) === kind).map(i => sKindRow(kind, i, dis)).join('')}</div>`;
+      <div data-kind-box="${esc(kind)}">${rows.map((i, n) => sKindRow(kind, i, dis, min > 1 && n < min ? n + 1 : 0)).join('')}</div>`;
 }
 function sPbBox(c) {
   const st = c.payback_status, mine = c.created_by === ST.me, boss = ST.owner;
@@ -1318,7 +1323,7 @@ function renderSettleForm() {
       ${sKindBox('구두', edit, dis, '구두 — 내용 · 금액')}
       ${sKindBox('그레이드', edit, dis, '그레이드 — 내용 · 금액')}
       <div class="rowhead"><span class="snote">부가서비스·제휴카드 지원금 — 이름 · 지원금(차감은 -)${v2 ? ' · 해지 가능일' : ''}</span>${edit ? '<button class="ghost" id="sItemAdd" type="button">＋ 항목 추가</button>' : ''}</div>
-      <div id="sItems">${ST.items.filter(i => !sKindOf(i.name)).map(i => sItemRow(i, dis)).join('')}</div>
+      <div id="sItems">${ST.items.filter(i => !sKindOf(i.name)).map(i => sItemRow(i, dis)).join('')}${edit && !ST.items.some(i => /^제휴카드/.test(i.name || '')) ? sItemRow({ name: '제휴카드 지원금' }, dis, 'def') : ''}</div>
       ${sKindBox('차감', edit, dis, '차감 — 내용 · 빠지는 금액 (총리베에서 빠집니다)')}
       <div class="total"><span>총리베 (기본 리베이트 + 구두 + 그레이드 + 부가서비스 − 차감)</span><b id="sTotal">0</b></div>`;
     if (ST.owner) h += `<div class="owner" id="sOwner"></div>`;
@@ -1354,7 +1359,9 @@ function sCollect() {
   const items = [...$('sForm').querySelectorAll('.irow')].map(r => {
     const name = r.querySelector('.in').value.trim(), amount = toInt(r.querySelector('.ia').value);
     if (r.classList.contains('gu')) { const k = r.dataset.kind; return (name || amount) ? { id: r.dataset.id, name: k + (name ? ':' + name : ''), amount: k === '차감' ? -Math.abs(amount) : amount, end_date: null } : null; }
-    return { id: r.dataset.id, name, amount, end_date: (r.querySelector('.ie') || {}).value || null };
+    const end_date = (r.querySelector('.ie') || {}).value || null;
+    if (r.dataset.def && !amount && !end_date) return null; // 비어 있는 제휴카드 기본 칸
+    return { id: r.dataset.id, name, amount, end_date };
   }).filter(i => i && (i.name || i.amount));
   const promises = [...$('sForm').querySelectorAll('.prow')].map(r => ({ id: r.dataset.id, content: r.querySelector('.pc').value.trim(), due_date: r.querySelector('.pd').value || null })).filter(x => x.content || x.due_date);
   return { o, items, promises };
@@ -1366,6 +1373,25 @@ function sRecalc() {
   el.textContent = won(m.total_rebate);
   const box = $('sOwner');
   if (box) { const k = sCalc(m); box.innerHTML = `<div><span>실수령액</span><b>${won(k.net)}</b></div><div><span>마진</span><b>${won(k.margin)}</b></div><div><span>세금</span><b>${won(k.tax)}</b></div><div><span>실마진</span><b>${won(k.real)}</b></div>`; }
+}
+// 새 건에서 거래처를 넣으면, 그 거래처로 최근 매장톡에 등록한 건에서 절반 이상 들어간 부가서비스(이름·흔한 금액)를 채움
+async function sVendorAddons(vendor) {
+  const c = ST.cur, box = $('sItems'); if (!c || !c._new || !box || !vendor) return;
+  if (c._addonVendor === vendor) return; // 같은 거래처로 두 번 불려도 한 번만
+  // 직원이 직접 적은 부가서비스 줄이 있으면 건드리지 않음 (자동으로 채운 줄·제휴카드 기본 칸만 바꿈)
+  const typed = () => [...box.querySelectorAll('.irow')].some(r => !r.dataset.auto && !r.dataset.def && (r.querySelector('.in').value.trim() || toInt(r.querySelector('.ia').value)));
+  if (typed()) return;
+  c._addonVendor = vendor;
+  let data = null;
+  try { ({ data } = await sb.rpc('settle_vendor_addons', { p_store: c.store_id, p_vendor: vendor })); } catch (e) { data = null; }
+  if (ST.cur !== c || !box.isConnected || c._addonVendor !== vendor || typed()) return;
+  [...box.querySelectorAll('.irow')].filter(r => r.dataset.auto || (!r.dataset.def && !r.querySelector('.in').value.trim())).forEach(r => r.remove());
+  const list = (data || []).filter(a => a && a.name);
+  const def = box.querySelector('.irow[data-def]');
+  const html = list.map(a => sItemRow({ name: a.name, amount: Number(a.amount) || 0 }, '', 'auto')).join('');
+  if (def) def.insertAdjacentHTML('beforebegin', html); else box.insertAdjacentHTML('beforeend', html);
+  sRecalc();
+  if (list.length) toast(`${vendor} 최근 등록건에서 자주 들어간 부가서비스 ${list.length}개를 채웠습니다. 다르면 고치거나 ✕로 지우세요.`);
 }
 async function saveCase(nextStatus) {
   const c = ST.cur; if (!c || ST.busy) return;
@@ -2163,9 +2189,10 @@ function initSettle() {
   let qt = null;
   $('sQ').addEventListener('input', (e) => { ST.q = e.target.value; sBusy(); clearTimeout(qt); qt = setTimeout(loadSettle, 300); });
   $('sRows').addEventListener('click', (e) => { const b = e.target.closest('[data-case]'); if (b && sDiscardOk()) openCase(b.dataset.case); });
-  $('sForm').addEventListener('input', (e) => { ST.dirty = true; if (e.target.closest('.num, .irow')) sRecalc(); });
+  $('sForm').addEventListener('input', (e) => { ST.dirty = true; const ar = e.target.closest('.irow.auto'); if (ar) { ar.classList.remove('auto'); delete ar.dataset.auto; } if (e.target.closest('.num, .irow')) sRecalc(); });
   $('sForm').addEventListener('change', (e) => {
     const el = e.target;
+    if (el.matches && el.matches('[data-f="vendor"]')) sVendorAddons(el.value.trim());
     if (el.classList && el.classList.contains('num')) { let n = toInt(el.value); if (el.closest('[data-kind="차감"]')) n = -Math.abs(n); el.value = n ? won(n) : ''; if (el.closest('.irow')) sRecalc(); }
     if (el.matches && el.matches('[data-preset]')) { // D+94, M+3 … 을 고르면 개통일 기준으로 날짜를 채움
       const inp = el.parentElement.querySelector('input[type=date]'); if (!el.value) { inp.focus(); return; }
