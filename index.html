@@ -292,15 +292,16 @@ body.ssheet #sSheet{display:flex}
 #sumBar h2{margin:0 6px 0 0;font-size:18px}
 #sumBar input[type=month]{border:1px solid #C9CDD3;border-radius:10px;padding:8px 10px;font-size:15px}
 #sumBar .seg{display:flex;flex-wrap:wrap;gap:6px}
-#sumBox{flex:1;overflow:auto;padding:4px 14px 40px}
+#sumBox{flex:1;overflow:auto;padding:0 14px 40px}
+#sumBox>:first-child{margin-top:12px}
 #sumBox h3{margin:20px 0 4px;font-size:16px}
 #sumBox .snote{margin:0 0 8px}
 .sum{border-collapse:separate;border-spacing:0;font-size:14px;white-space:nowrap;border-top:1px solid #C5CAD1;border-left:1px solid #C5CAD1}
 .sum th,.sum td{border-right:1px solid #D5D9DE;border-bottom:1px solid #D5D9DE;padding:7px 11px}
-.sum th{background:#44546A;color:#fff;font-weight:700;text-align:center;position:sticky;top:0}
+.sum th{background:#44546A;color:#fff;font-weight:700;text-align:center;position:sticky;top:0;z-index:3}
 .sum td{text-align:right;font-variant-numeric:tabular-nums}
-.sum td:first-child{text-align:left;font-weight:700;background:#F4F6F9;position:sticky;left:0}
-.sum th:first-child{left:0;z-index:2}
+.sum td:first-child{text-align:left;font-weight:700;background:#F4F6F9;position:sticky;left:0;z-index:1}
+.sum th:first-child{left:0;z-index:4}
 .sum tbody tr:nth-child(even) td{background-image:linear-gradient(rgba(20,40,80,.035),rgba(20,40,80,.035))}
 .sum tfoot td{font-weight:700;border-top:2px solid #8A93A0;background:#EEF1F5}
 .sum td.neg{color:var(--red)}
