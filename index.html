@@ -2363,7 +2363,15 @@ function navSync() {
     `<button type="button" class="nav${k === now ? ' on' : ''}" data-nav="${k}"${k === now ? ' aria-current="page"' : ''}><span class="ic">${ic}</span><span class="tl">${t}</span><span class="ts">${ts}</span>${k === 'todo' && TD.count ? `<span class="nb">${TD.count}</span>` : ''}</button>`).join('');
   if (HM.on) renderHome(show);
 }
-async function navGo(k) {
+// 브라우저 [뒤로]: 메뉴를 옮길 때마다 기록을 남기고, 뒤로 가면 앞 메뉴로 돌아감 (주소는 그대로)
+async function navGo(k, pop) {
+  const before = navNow();
+  await navGo2(k);
+  const now = navNow();
+  if (pop) { if (now !== k) history.pushState({ wk: now }, ''); return; } // 저장 안 한 내용 때문에 못 옮겼으면 기록을 되돌림
+  if (now !== before) history.pushState({ wk: now }, '');
+}
+async function navGo2(k) {
   if (k === 'home') { leaveConsult(); await enterHome(); return; }
   if (HM.on) leaveHome();
   if (k === 'consult') { enterConsult(); return; }
@@ -2378,6 +2386,15 @@ async function navGo(k) {
 }
 function initNav() {
   $('nav').addEventListener('click', (e) => { const b = e.target.closest('[data-nav]'); if (b) navGo(b.dataset.nav); });
+  try { history.replaceState({ wk: 'start' }, ''); } catch (e) {}
+  window.addEventListener('popstate', (e) => {
+    const k = e.state && e.state.wk; if (!k) return;
+    // 휴대폰에서 건 상세를 보고 있으면 먼저 목록으로
+    const phone = window.matchMedia && window.matchMedia('(max-width:760px)').matches;
+    if (phone && document.body.classList.contains('sform')) { document.body.classList.remove('sform'); history.pushState({ wk: navNow() }, ''); return; }
+    if (phone && document.body.classList.contains('dview')) { document.body.classList.remove('dview'); history.pushState({ wk: navNow() }, ''); return; }
+    navGo(k === 'start' ? (HM.on || !$('docBtn').classList.contains('hidden') ? 'home' : 'inbox') : k, true);
+  });
   $('homePane').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) navGo(b.dataset.go); });
   new MutationObserver(() => { if (HM.on) navSync(); }).observe($('total'), { childList: true, characterData: true, subtree: true }); // 안 읽은 문의 수가 바뀌면 홈도 다시
   // 권한 확인·화면 전환이 끝나면(숨은 단추의 상태가 바뀌면) 메뉴를 다시 그림
