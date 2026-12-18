@@ -903,7 +903,7 @@ const S_CARRIERS = ['SK', 'KT', 'LG', '알뜰'];
 const DOC_SERVER = 'https://seoryu.ddareung.com'; // 개통서류 사진을 받아 보관·판독하는 서버 (사진은 그 PC 밖으로 나가지 않음)
 const sFixed = (r) => r.status === 'done' || r.status === 'confirmed'; // 확정된 건 = 작성 완료 이상. 월정산(정산서·합계)에는 확정된 건만 들어감
 const S_PLANS = ['베스트109', '베스트89', '라이트79', '라이트69', '라이트59', '라이트55', '라이트49', '라이트45', '라이트39', 'T플랜 세이브', 'T플랜 시니어 세이브', 'ZEM플랜 베스트', 'ZEM플랜 스마트', '워치'];
-const S_ITEMS = ['올케어', '마이스마트콜', '우주', '보험', 'V컬러링', '교보', '필수팩', '그레이드', '별도구두', '스팟추가', '유통망추가', 'MNP추가', '제휴카드 지원금', '제휴카드추가', '부가차감', '추지미적용 차감'];
+const S_ITEMS = ['올케어', '마이스마트콜', '우주', '보험', 'V컬러링', '교보', '필수팩', '스팟추가', '유통망추가', 'MNP추가', '제휴카드 지원금', '제휴카드추가', '부가차감', '추지미적용 차감'];
 const S_INFLOW = ['내방', '지인소개', '단골', '당근', '카카오톡'];
 const S_PRESET = [['', '직접 입력'], ['D95', 'D+95'], ['D125', 'D+125'], ['D186', 'D+186'], ['M3', 'M+3'], ['M4', 'M+4']];
 // 개통일 기준 날짜: D+95 = 개통일에서 95일 뒤, M+3 = 개통한 달에서 3개월 뒤 같은 날(그 달에 그 날이 없으면 말일)
@@ -1386,9 +1386,20 @@ async function sVendorAddons(vendor) {
   try { ({ data } = await sb.rpc('settle_vendor_addons', { p_store: c.store_id, p_vendor: vendor })); } catch (e) { data = null; }
   if (ST.cur !== c || !box.isConnected || c._addonVendor !== vendor || typed()) return;
   [...box.querySelectorAll('.irow')].filter(r => r.dataset.auto || (!r.dataset.def && !r.querySelector('.in').value.trim())).forEach(r => r.remove());
+  // 전에 자동으로 채운 구두·그레이드 칸은 비움 (기본 칸 수는 그대로)
+  $('sForm').querySelectorAll('[data-kind-box] .irow[data-auto]').forEach(r => { r.querySelector('.in').value = ''; r.querySelector('.ia').value = ''; r.classList.remove('auto'); delete r.dataset.auto; });
   const list = (data || []).filter(a => a && a.name);
+  // 이름에 '구두'·'그레이드'가 들어간 것(예: 별도구두 건당 3)은 부가서비스가 아니라 위의 구두·그레이드 칸으로
+  const kindOf = (n) => /구두/.test(n) ? '구두' : /그레이드/.test(n) ? '그레이드' : null;
+  list.filter(a => kindOf(a.name)).forEach(a => {
+    const k = kindOf(a.name), kb = $('sForm').querySelector(`[data-kind-box="${k}"]`); if (!kb) return;
+    let r = [...kb.querySelectorAll('.irow')].find(x => !x.querySelector('.in').value.trim() && !toInt(x.querySelector('.ia').value));
+    if (!r) { kb.insertAdjacentHTML('beforeend', sKindRow(k, null, '')); r = kb.lastElementChild; }
+    r.querySelector('.in').value = a.name; r.querySelector('.ia').value = Number(a.amount) ? won(Number(a.amount)) : '';
+    r.classList.add('auto'); r.dataset.auto = '1';
+  });
   const def = box.querySelector('.irow[data-def]');
-  const html = list.map(a => sItemRow({ name: a.name, amount: Number(a.amount) || 0 }, '', 'auto')).join('');
+  const html = list.filter(a => !kindOf(a.name)).map(a => sItemRow({ name: a.name, amount: Number(a.amount) || 0 }, '', 'auto')).join('');
   if (def) def.insertAdjacentHTML('beforebegin', html); else box.insertAdjacentHTML('beforeend', html);
   sRecalc();
   if (list.length) toast(`${vendor} 최근 등록건에서 자주 들어간 부가서비스 ${list.length}개를 채웠습니다. 다르면 고치거나 ✕로 지우세요.`);
