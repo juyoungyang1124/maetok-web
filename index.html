@@ -220,6 +220,8 @@ main{flex:1;display:flex;min-height:0}
 .pbbox .snote{margin:0}
 #dOnly{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--ink2)}
 #dOnly input{width:18px;height:18px}
+#dKindBar .dk{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--ink2)}
+#dKindBar .dk input{width:18px;height:18px}
 .sheet td.pbc{font-weight:800;text-align:center}
 .sheet td.pbc.u{color:var(--red)}.sheet td.pbc.r{color:#9A5B00}.sheet td.pbc.p{color:#1E7A3C}
 .nav .nb{margin-left:auto;background:var(--red);color:#fff;border-radius:999px;font-size:12px;min-width:20px;padding:1px 6px;text-align:center}
@@ -523,6 +525,7 @@ body.ssheet #sSheet{display:flex}
           <input id="dQ" type="search" placeholder="고객명, 연락처, 기종, 일련번호, 거래처, 판매자" aria-label="개통건 찾기">
         </div>
         <div class="sbar hidden" id="dOnlyBar" style="border-bottom:0;padding-top:0;padding-bottom:4px"><label id="dOnly"><input type="checkbox" id="dUnpaid"> 페이백 미입금건만 보기 <span class="snote" style="margin:0;font-weight:400">(입금요청 포함)</span></label></div>
+        <div class="sbar" id="dKindBar" style="border-bottom:0;padding-top:0;padding-bottom:4px;gap:16px"><label class="dk"><input type="checkbox" id="dMobile" checked> 무선</label><label class="dk"><input type="checkbox" id="dWired" checked> 유선</label><span class="snote" style="margin:0">거래처 이름에 '유선'이 들어간 건이 유선</span></div>
         <div class="sbar" style="padding-top:4px">
           <span class="seg" id="dRange" style="display:flex;flex-wrap:wrap;gap:6px"></span>
           <input id="dFrom" type="date" aria-label="개통일 시작" title="개통일 시작"> <span>~</span> <input id="dTo" type="date" aria-label="개통일 끝" title="개통일 끝">
@@ -1858,6 +1861,8 @@ async function loadDocs() {
   if (DC.from) qy = qy.gte('open_date', DC.from);
   if (DC.to) qy = qy.lte('open_date', DC.to);
   if (DC.unpaid && ST.v4) qy = qy.in('payback_status', ['unpaid', 'requested']);
+  // 무선·유선: 둘 다 켜거나 둘 다 끄면 전체
+  if (DC.mobile !== DC.wired) qy = DC.wired ? qy.ilike('vendor', '%유선%') : qy.not('vendor', 'ilike', '%유선%');
   const { data, error } = await qy;
   if (seq !== DC.seq) return;
   if (error) { toast('개통건 목록을 불러오지 못했습니다.'); console.warn(error.message); }
@@ -1992,6 +1997,9 @@ function initDocs() {
   $('dRange').addEventListener('click', (e) => { const b = e.target.closest('[data-range]'); if (b) { dSetRange(b.dataset.range); loadDocs(); } });
   const onDate = () => { DC.from = $('dFrom').value; DC.to = $('dTo').value; DC.range = 'custom'; $('dRange').querySelectorAll('.pill').forEach(x => x.classList.remove('on')); loadDocs(); };
   $('dUnpaid').addEventListener('change', (e) => { DC.unpaid = e.target.checked; loadDocs(); });
+  DC.mobile = true; DC.wired = true;
+  $('dMobile').addEventListener('change', (e) => { DC.mobile = e.target.checked; loadDocs(); });
+  $('dWired').addEventListener('change', (e) => { DC.wired = e.target.checked; loadDocs(); });
   $('dFrom').addEventListener('change', onDate); $('dTo').addEventListener('change', onDate);
   $('dRows').addEventListener('click', (e) => { const b = e.target.closest('[data-doc]'); if (b) openDoc(b.dataset.doc); });
   $('dView').addEventListener('click', async (e) => {
