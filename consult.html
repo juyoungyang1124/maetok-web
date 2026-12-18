@@ -651,7 +651,17 @@ const PINFO={
  L['데이터플랜1.5GB']={d:'1.5GB + 다 쓰면 400kbps',sh:'기본 제공량 안에서',v:'집·이동전화 기본 제공 + 부가통화 110분',t:'기본 제공'};
  L['데이터플랜750MB']={d:'750MB + 다 쓰면 400kbps',sh:'기본 제공량 안에서',v:'집·이동전화 125분',t:'150건'};
  L['데이터플랜300MB']={d:'300MB + 다 쓰면 400kbps',sh:'기본 제공량 안에서',v:'집·이동전화 125분',t:'150건'};})();
-function renderPinfo(){const p=plansFor(st.c).find(x=>x.k===st.plan);const el=$('pinfo');if(!p){el.innerHTML='';return}
+
+/* LG 플러스플랜 혜택 고르기 (LG U+ 공식 안내·2026 기준): 105·115·130 = 프리미엄플러스 택1 + 데일리플러스 택1, 95 = 데일리플러스 택1 */
+const LG_PP={OTT:['넷플릭스','유튜브 프리미엄','디즈니+','티빙','구글원'],AMT:{'105':{'넷플릭스':7000,'유튜브 프리미엄':8500,'디즈니+':11500,'티빙':9500,'구글원':7500},'115':{'넷플릭스':9500,'유튜브 프리미엄':10900},'130':{'넷플릭스':13500,'유튜브 프리미엄':10900}},
+ DAILY:['구글원','모아진','교보문고 sam','지니뮤직','밀리의 서재']};
+function lgPlanNo(){if(st.c!=='LG')return '';const p=plansFor('LG').find(x=>x.k===st.plan);const m=p&&p.n.match(/플러스플랜\s?(95|105|115|130)/);return m?m[1]:''}
+function lgBenefitText(){const n=lgPlanNo();if(!n)return '';const a=[];if(n!=='95'&&st.ott)a.push('프리미엄플러스 '+st.ott);if(st.daily)a.push('데일리플러스 '+st.daily);return a.join(' · ')}
+function renderLgPP(){let el=$('lgpp');if(!el){el=document.createElement('div');el.id='lgpp';$('pinfo').after(el)}const n=lgPlanNo();if(!n){el.innerHTML='';return}
+ const A=LG_PP.AMT[n]||{};const b=(k,v,on,amt)=>`<button type="button" data-${k}="${esc(v)}" aria-pressed="${on}">${esc(v)}${amt?` <b>${won(amt)}</b>`:''}</button>`;
+ el.innerHTML=`<div class="favq lgpp">${n!=='95'?`<small>프리미엄플러스 (OTT 택1)</small>${LG_PP.OTT.map(v=>b('ott',v,st.ott===v,A[v])).join('')}${b('ott','디바이스·기타',st.ott==='디바이스·기타')}`:''}<small>데일리플러스 (택1)</small>${LG_PP.DAILY.map(v=>b('daily',v,st.daily===v)).join('')}</div>`}
+document.addEventListener('click',e=>{const o=e.target.closest('#lgpp [data-ott]'),d=e.target.closest('#lgpp [data-daily]');if(o){st.ott=st.ott===o.dataset.ott?'':o.dataset.ott;renderLgPP()}else if(d){st.daily=st.daily===d.dataset.daily?'':d.dataset.daily;renderLgPP()}});
+function renderPinfo(){try{renderLgPP()}catch(e){}const p=plansFor(st.c).find(x=>x.k===st.plan);const el=$('pinfo');if(!p){el.innerHTML='';return}
  const base=p.n.replace(/\(.*\)$/,'').trim();const age=(p.n.match(/\((.*)\)$/)||[])[1];const i=(PINFO[st.c]||{})[base]||(PINFO[st.c]||{})[p.n];
  const ot=p.d?`<p class="code" style="margin:6px 0 0">${p.net?esc(p.net)+' · ':''}${esc(p.d)}${p.band?' · 정책 구간 '+esc(p.band):''}</p>`:'';
  const exact=(PINFO[st.c]||{})[p.n];const isX=/X\d+$/.test(p.k);if(isX&&!exact){el.innerHTML=`<div class="pi-h">${esc(p.n)}</div>${ot||''}<p class="code">${p.grp?esc(p.grp)+' · ':''}원텐 요금제 목록 기준 (2026.12.17)</p>`;return}
@@ -1410,7 +1420,7 @@ function guideHTML(){const r=calc(),m=r.m,c=(m.colors||[])[st.col],sp=specOf(m.n
   row('할부',r.n?r.n+'개월 (연 '+(RATE*100).toFixed(1)+'%)':'미적용 (완납)'),row(r.n?'할부원금':'완납 금액',W(r.P)),row('월 할부금',W(r.inst))].join('');
  const B=[row('요금제',esc(p.n||r.plan.n)),row('월정액',W(r.fp.base)),row('선택약정',st.meth==='선택약정'?M(pt('선택약정')):'무약정'),row('결합할인',bun&&bun[0]?esc(bun[1])+' · '+M(pt('결합')):'미적용'),
   row('복지할인',wel?esc(wel)+' · '+M(pt('복지')||pt('0히어로')):'미적용'),row('프로모션',M(pt('프로모션'))),row('청구할인카드',bc?esc(bc.n)+' · '+M(pt('제휴카드')):'미적용')].join('');
- const ben=[pi.d&&'데이터 '+pi.d,pi.v&&'음성 '+pi.v,pi.t&&'문자 '+pi.t,pi.sh&&'공유·테더링 '+pi.sh,pi.x&&'혜택 '+pi.x].filter(Boolean);
+ const ben=[lgBenefitText()&&'선택 혜택 '+lgBenefitText(),pi.d&&'데이터 '+pi.d,pi.v&&'음성 '+pi.v,pi.t&&'문자 '+pi.t,pi.sh&&'공유·테더링 '+pi.sh,pi.x&&'혜택 '+pi.x].filter(Boolean);
  const notes=[`개통 후 통화품질 불량·단말 불량 외 사유로는 <b>개통철회가 불가능</b>합니다.`,
   `불량 단말은 <b class="pk">${ymd(addDays(od,14))}</b>까지(14일 이내) 서비스센터 불량판정서를 지참하면 같은 기종·색상으로 교품 가능합니다.`,
   st.meth==='공시지원금'?`<b class="pk">${ymd(addDays(od,183))}</b>부터 요금제 변경이 가능합니다. 그 전에 바꾸면 지원금 차액이 생길 수 있습니다.`:`선택약정은 약정 대상 요금제끼리 바꾸면 약정이 유지됩니다.`,
@@ -1470,7 +1480,7 @@ let qpBusy=false;function qPrint(fs){if(qpBusy)return;qpBusy=true;setTimeout(()=
 /* 따르릉워크온 [신규 개통 등록 → 상담 불러오기]에 넘길 값 (저장할 때 함께 적어 둠) */
 function wkExport(){try{const r=calc(),m=r.m;return {v:1,carrier:st.c,model:(mno(m)?mno(m)+' ':'')+m.n+colName(),join_type:st.t,plan:r.plan.n,plan_fee:r.fp.base,
  contract:st.meth==='선택약정'?'선약'+stermOf():'공시',months:r.n,factory_price:m.p,gs:r.gs,extra_support:r.disc,payback:r.pb||0,principal:r.P,open_date:st.odate||'',
- ins:st.ins?{n:st.ins.n,p:st.ins.p}:null,adds:(st.adds||[]).map(x=>({t:x.t,n:x.n,p:x.p})),fee:Math.round(r.fee),summary:summary()}}catch(e){return null}}
+ ins:st.ins?{n:st.ins.n,p:st.ins.p}:null,adds:(st.adds||[]).map(x=>({t:x.t,n:x.n,p:x.p})),fee:Math.round(r.fee),lg_benefit:lgBenefitText(),summary:summary()+(lgBenefitText()?' / '+lgBenefitText():'')}}catch(e){return null}}
 $('save').onclick=()=>{const d=new Date();savedList.unshift({when:`${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`,memo:$('memo').value,title:db[st.c][st.m].n,st:{...st},x:wkExport()});savedList=savedList.slice(0,30);try{localStorage.setItem(KEY+'-saved',JSON.stringify(savedList))}catch(e){}renderSaved()};
 $('sq').oninput=renderSaved;
 $('pm').oninput=renderPen;
