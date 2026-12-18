@@ -1063,6 +1063,7 @@ async function loadSettleMe() {
   { const b = $('sImpBtn'); if (b) b.classList.toggle('hidden', !ST.realOwner); }
   { const b = $('sVdBtn'); if (b) b.classList.toggle('hidden', !ST.owner); }
   ST.myName = (mine.find(m => m.display_name) || {}).display_name || '';
+  window.WK_INFO = { name: ST.myName, store: ((S.stores || []).find(x => x.id === S.store) || {}).name || '' }; // 고객상담 구매 안내서에 상담사·매장 이름
   const { data: v } = await sb.from('settle_vendors').select('name,sort,active').order('sort');
   ST.vendors = (v || []).filter(x => x.active).map(x => x.name);
   $('dlVendors').innerHTML = ST.vendors.map(n => `<option value="${esc(n)}">`).join('');
@@ -2332,7 +2333,7 @@ function renderHome(show) {
 }
 // ---------- 고객상담: 따로 쓰던 매장 상담 프로그램(consult.html)을 그대로 띄움. 가격 관리 값은 그 기기 브라우저에 저장됨 ----------
 const CO = { on: false };
-const CO_VER = '20261218-4'; // 상담 프로그램(consult.html)을 고칠 때마다 바꿈 — 예전 것이 남아 보이지 않게
+const CO_VER = '20261218-5'; // 상담 프로그램(consult.html)을 고칠 때마다 바꿈 — 예전 것이 남아 보이지 않게
 function enterConsult() {
   if (CO.on) { navSync(); return; }
   if (ST.on) { if (!sDiscardOk()) return; leaveSettle(true); }
