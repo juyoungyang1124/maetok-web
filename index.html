@@ -195,7 +195,8 @@ main{flex:1;display:flex;min-height:0}
 .rowhead .snote{margin:0}
 #homePane{flex:1;min-width:0;min-height:0;overflow:auto;background:#0B1B3F;padding:22px}
 #homePane.hidden{display:none}
-#consultPane{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;background:#F7F8FA;padding:24px}
+#consultPane{flex:1;min-width:0;min-height:0;display:flex;background:#fff}
+#coFrame{flex:1;width:100%;height:100%;border:0;display:block}
 #consultPane.hidden{display:none}
 .coIn{text-align:center;color:#374151}.coIn h2{margin:10px 0 6px;font-size:24px}.coIn p{margin:0;line-height:1.6;color:#6B7280}.coIn .hmIc{display:inline-block}
 body.home #side{display:none}
@@ -2276,7 +2277,7 @@ function renderHome(show) {
     <div class="hmBar"><span class="hmT">${HM_IC.todo}오늘의 할일</span>${chips.map(([k, t, n]) => `<button type="button" class="hmChip${n ? ' has' : ''}" data-go="${k}">${esc(t)} <b>${n}건</b></button>`).join('')}</div>
     <div class="hmGrid">${tiles.map(([k, t, n]) => `<button type="button" class="hmTile" data-go="${k}"><span class="hmIc">${HM_IC[k]}${n ? `<i>${n > 99 ? '99+' : n}</i>` : ''}</span><b>${esc(t)}</b></button>`).join('')}</div></div>`;
 }
-// ---------- 고객상담: 따로 쓰는 상담 프로그램을 나중에 이 자리에 붙임. 지금은 안내만 ----------
+// ---------- 고객상담: 따로 쓰던 매장 상담 프로그램(consult.html)을 그대로 띄움. 가격 관리 값은 그 기기 브라우저에 저장됨 ----------
 const CO = { on: false };
 function enterConsult() {
   if (CO.on) { navSync(); return; }
@@ -2286,7 +2287,7 @@ function enterConsult() {
   CO.on = true;
   ['channels', 'listPane', 'chatPane', 'cafePane'].forEach(id => $(id).classList.add('hidden'));
   $('consultPane').classList.remove('hidden');
-  $('consultPane').innerHTML = `<div class="coIn"><span class="hmIc">${HM_IC.consult}</span><h2>고객상담</h2><p>준비 중입니다.<br>따로 쓰고 있는 상담 프로그램을 이 메뉴에 연결할 예정입니다.</p></div>`;
+  if (!$('coFrame')) $('consultPane').innerHTML = '<iframe id="coFrame" src="consult.html" title="매장 상담"></iframe>'; // 한 번 열면 메뉴를 옮겨도 상담 중이던 내용이 남음
   navSync();
 }
 function leaveConsult() {
