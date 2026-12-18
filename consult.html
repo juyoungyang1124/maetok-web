@@ -42,6 +42,7 @@ nav button[aria-selected=true]{background:var(--ink);color:var(--bg);border-colo
     <button id="t-consult" role="tab" aria-selected="true">무선 상담</button>
     <button id="t-wired" role="tab" aria-selected="false">유선 상담</button>
     <button id="t-admin" role="tab" aria-selected="false">가격 관리</button>
+    <button id="t-guide" type="button">데이터 전송 가이드</button>
   </nav>
 </header>
 <p class="sample">공통지원금은 12/15 기준 SK T다이렉트샵 · KT닷컴 · U+샵 요금제별 금액이에요. 색상·사진은 T다이렉트샵 기준이고, 추가지원금은 아직 비어 있어요.</p>
@@ -123,7 +124,16 @@ select,#consult input:not([type=range]){box-sizing:border-box;width:100%;min-hei
 .saved input{width:100%;min-height:44px;border-radius:8px;border:1px solid rgba(11,42,24,.3);padding:0 10px;background:rgba(255,255,255,.6);color:var(--onmint);margin-bottom:4px}
 .sv{display:flex;gap:4px}.sv button:first-child{flex:1}.sv .x{width:44px;flex:none;text-align:center}
 #qt{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
-#qt.on{display:flex}
+#qt.on{display:flex}.dgw{background:#fff;color:#111;border-radius:16px;width:min(720px,96vw);max-height:90vh;overflow:auto;padding:16px}
+#dg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:70}#dg[hidden]{display:none}
+.dgh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.dgh b{font-size:18px}.dgh span{flex:1;font-size:13px;color:#666}.dgh button{border:1px solid #ddd;background:#fff;border-radius:10px;width:40px;height:40px;font-size:18px}
+.dgs{font-weight:800;margin:12px 0 6px;font-size:14px;color:#1F5BD6}
+.dgr{display:flex;align-items:center;gap:8px;border:1px solid #e5e5e5;border-radius:12px;padding:8px 10px;margin-bottom:6px}.dgr span{flex:1;font-size:15px;font-weight:600}
+.dgr button,.dgr a{border:2px solid #1F5BD6;background:#F4F8FF;color:#1F5BD6;border-radius:10px;padding:6px 12px;font-weight:800;font-size:14px;text-decoration:none;cursor:pointer}
+.dgn{font-size:12px;color:#888;margin-top:8px}
+#gp{display:none}
+@media print{body.gprint>*:not(#gp){display:none!important}body.gprint #gp{display:block}#gp img{width:100%;display:block;break-after:page;max-height:270mm;object-fit:contain}#gp img:last-child{break-after:auto}}
+
 #gd{font-family:inherit;color:#111;font-size:11px;line-height:1.35}
 #gd h1{font-size:22px;margin:0 0 6px}#gd h2{font-size:13px;margin:0 0 6px;padding-bottom:4px;border-bottom:1px solid #ddd}
 #gd h2 i{font-style:normal;display:inline-block;width:16px;height:16px;line-height:16px;text-align:center;border-radius:50%;background:#E5395B;color:#fff;font-size:10px}#gd h2 i+i,#gd h2 i:nth-of-type(2){background:#3b5bdb}#gd h2 i.g{background:#16a34a}
@@ -457,6 +467,7 @@ td input.nm{text-align:start}
 .mint{background:var(--mint);color:var(--onmint);padding:2px 8px;border-radius:6px;font-weight:700}
 </style>
 <div id="lb" role="dialog" aria-modal="true" aria-label="큰 사진"><div class="lbc"><div class="lbpair"><figure><img id="lbImg" alt=""></figure><figure id="lbF"><img id="lbImg2" alt=""></figure></div><div class="nav" id="lbNav"></div></div><button id="lbClose">닫기</button></div>
+<div id="dg" role="dialog" aria-label="데이터 전송 가이드" hidden><div class="dgw"><div class="dgh"><b>데이터 전송 가이드</b><span>손님께 드릴 가이드를 골라 [인쇄]를 누르세요. 미리 뽑아 두셔도 됩니다.</span><button type="button" id="dgX" aria-label="닫기">✕</button></div><div id="dgL"></div><div class="dgn">제로노트 데이터전송 가이드 (2024) · 기종·앱 화면이 바뀌었을 수 있어요</div></div></div>
 <div id="qt" role="dialog" aria-modal="true" aria-label="손님용 견적"><div class="qc" id="qc"></div></div>
 <section id="wired">
   <style>#wired{display:none;padding:16px 20px}#wired h2{font-size:26px;margin:0 0 2px}
@@ -1419,6 +1430,17 @@ function formHTML(youth){const k=formKey(youth);if(!k)return '';const F=FM[k],r=
  let h='';for(const [f,pos] of Object.entries(F)){if(f==='chk'||!pos||!V[f])continue;const [x,y,a,z]=pos;const val=(z==='s'&&f==='model')?(mno(m)?mno(m)+' ':'')+m.n:V[f];h+=`<span class="fv${z==='s'?' sm':''}" style="${a==='r'?'right:'+(100-x)+'%':'left:'+x+'%'};top:${y}%">${esc(val)}</span>`}
  for(const [w,pos] of Object.entries(F.chk||{}))if(want.includes(w))h+=`<span class="fc" style="left:${pos[0]}%;top:${pos[1]}%">✔</span>`;
  return `<div class="fpage"><img src="forms/${k}.jpg" alt="">${h}</div>`}
+
+/* 데이터 전송 가이드: guides/list.json 목록, 그림은 인쇄, PDF는 새 창 */
+let GD=null;
+async function dgOpen(){if(!GD){try{GD=await fetch('guides/list.json?v=1').then(r=>r.json())}catch(e){GD=[]}}
+ const A=GD.filter(g=>/[→]/.test(g.t)),B=GD.filter(g=>!/[→]/.test(g.t));
+ const row=g=>`<div class="dgr"><span>${esc(g.t)}</span>${g.img.length?`<button type="button" data-gp="${g.id}">🖨 인쇄</button>`:''}${g.pdf?`<a href="guides/${g.pdf}" target="_blank" rel="noopener">PDF</a>`:''}${g.link?`<a href="${esc(g.link)}" target="_blank" rel="noopener">상세 ↗</a>`:''}</div>`;
+ $('dgL').innerHTML=`<div class="dgs">기종에서 기종으로 옮기기</div>${A.map(row).join('')}<div class="dgs">갤럭시 기능별</div>${B.map(row).join('')}`;$('dg').hidden=false}
+$('t-guide').onclick=dgOpen;$('dgX').onclick=()=>$('dg').hidden=true;$('dg').onclick=e=>{if(e.target.id==='dg')$('dg').hidden=true;
+ const b=e.target.closest('[data-gp]');if(!b)return;const g=GD.find(x=>x.id===b.dataset.gp);let gp=$('gp');if(!gp){gp=document.createElement('div');gp.id='gp';document.body.appendChild(gp)}
+ gp.innerHTML=g.img.map(n=>`<img src="guides/${n}" alt="">`).join('');
+ Promise.all([...gp.querySelectorAll('img')].map(im=>im.complete?1:new Promise(ok=>{im.onload=im.onerror=ok}))).then(()=>{document.body.classList.add('gprint');window.print();setTimeout(()=>document.body.classList.remove('gprint'),500)})};
 /* [출력하기]: 구매 안내서를 만들어 그 부분만 인쇄 */
 let qpBusy=false;$('copy').onclick=()=>{if(qpBusy)return;qpBusy=true;setTimeout(()=>qpBusy=false,1500);const fs=($('fmSel')||{}).value||'adult';$('qc').innerHTML=guideHTML()+(fs==='none'?'':formHTML(fs==='youth'));$('qt').classList.add('on');document.body.classList.add('qprint');Promise.all([...$('qc').querySelectorAll('img')].map(im=>im.complete?1:new Promise(ok=>{im.onload=im.onerror=ok}))).then(()=>setTimeout(()=>{window.print();setTimeout(()=>{document.body.classList.remove('qprint');$('qt').classList.remove('on')},500)},50))};
 /* 따르릉워크온 [신규 개통 등록 → 상담 불러오기]에 넘길 값 (저장할 때 함께 적어 둠) */
