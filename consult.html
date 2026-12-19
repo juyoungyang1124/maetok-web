@@ -163,6 +163,12 @@ select,#consult input:not([type=range]){box-sizing:border-box;width:100%;min-hei
 .g-x{margin-top:6px;font-size:9px;color:#777}
 .fpage{position:relative;container-type:inline-size;margin-top:16px}.fpage img{width:100%;display:block}
 .fpage .fv{position:absolute;transform:translateY(-50%);font-size:1.35cqw;font-weight:700;color:#0a2a8a;white-space:nowrap}.fpage .fv.sm{font-size:.9cqw}.fpage .fc{position:absolute;transform:translate(-50%,-50%);font-size:1.8cqw;font-weight:900;color:#0a2a8a}
+.g-3>div{display:flex;flex-direction:column}
+.g-3 .g-t{margin-top:auto;padding-top:8px;border-top:2px solid #e5e5e5;display:flex;justify-content:space-between;align-items:baseline;min-height:30px}
+.g-3 .g-t span{font-size:12px;font-weight:800}.g-3 .g-t b{font-size:18px;font-weight:900}
+.g-3 .g-t.ga{border-top-color:#E5395B}.g-3 .g-t.ga b{color:#E5395B}
+.g-3 .g-t.gb{border-top-color:#3b5bdb}.g-3 .g-t.gb b{color:#3b5bdb}
+.g-3 .g-t.gc{border-top-color:#111}.g-3 .g-t.gc b{color:#E5395B;font-size:20px}
 @media print{@page{size:A4;margin:8mm}#gd{font-size:10px}.fpage{break-before:page;margin:0}}
 
 @media print{body.qprint>*:not(#qt){display:none!important}body.qprint #qt{position:static;display:block;background:none;padding:0}body.qprint .qc{max-height:none;overflow:visible;width:100%;border-radius:0;box-shadow:none;padding:0}body.qprint .qc .acts{display:none!important}}
@@ -1429,11 +1435,11 @@ function guideHTML(){const r=calc(),m=r.m,c=(m.colors||[])[st.col],sp=specOf(m.n
  return `<div id="gd"><div class="g-h"><b class="g-c">${esc(st.c)}</b><span>${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일 · 구매 안내서</span><b class="g-s">${esc(wk.store||'')}</b></div>
  <div class="g-top"><div class="g-img">${c&&mainOf(m,c)?`<img src="${esc(mainOf(m,c))}" alt="">`:''}<div class="g-col">${esc(c?c.name:'')}</div></div>
   <div class="g-spec"><h1>${esc(m.n)}</h1><div class="g-sg">${spec.map(([k,v])=>`<span>${k}</span><b>${esc(v)}</b>`).join('')}</div><div class="g-tag">${esc(st.c)} · ${esc(st.t)}</div></div></div>
- <div class="g-3"><div><h2>단말구매내역 <i>A</i></h2>${A}<div class="g-t"><span>월 단말기 할부금</span><b>${W(r.inst)}</b></div></div>
-  <div><h2>요금내역 <i>B</i></h2>${B}<div class="g-t"><span>월 납부 요금</span><b>${W(r.fee-(r.fp.add||0))}</b></div></div>
+ <div class="g-3"><div><h2>단말구매내역 <i>A</i></h2>${A}<div class="g-t ga"><span>월 단말기 할부금</span><b>${W(r.inst)}</b></div></div>
+  <div><h2>요금내역 <i>B</i></h2>${B}<div class="g-t gb"><span>월 납부 요금</span><b>${W(r.fee-(r.fp.add||0))}</b></div></div>
   <div><h2>최종청구금액 <i>A</i>+<i>B</i></h2><div class="g-r"><span>당월 예상금액</span><b class="pk">${W(cur)}</b></div><div class="g-n">요금·할부금 ${days}/${last}일 일할${+st.usim?' · 유심비 포함':''}</div>
    <div class="g-r"><span>지속 청구금액</span><b class="pk">${W(keep)}</b></div>${ben.length?`<ul class="g-b">${ben.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
-   <div class="g-big"><span>(VAT 포함)</span><b>${W(keep)}</b></div></div></div>
+   <div class="g-t gc"><span>월 요금 (VAT 포함)</span><b>${W(keep)}</b></div></div></div>
  <div class="g-c3"><h2>별도청구금액 <i class="g">C</i></h2><div class="g-cc">${row('USIM',+st.usim?W(+st.usim)+' (첫 달 1회)':'미적용')}${row('휴대폰보험',st.ins?esc(st.ins.n)+' · 월 '+W(st.ins.p):'미적용')}${row('부가서비스',(st.adds||[]).length?st.adds.map(x=>esc(x.n)+' '+W(x.p)).join(', '):'미적용')}</div></div>
  <div class="g-2"><div><h2 class="nt">⚠ 구매 시 유의할 점</h2><ul>${notes.map(x=>`<li>${x}</li>`).join('')}</ul></div><div><h2>MEMO</h2></div></div>
  <div class="g-f"><span>상담일</span><b>${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}</b><span>개통일</span><b>${od.getFullYear()}-${String(od.getMonth()+1).padStart(2,'0')}-${String(od.getDate()).padStart(2,'0')}</b><span>상담사</span><b>${esc(wk.name||'')}${wk.tel?' ('+esc(wk.tel)+')':''}</b></div>
