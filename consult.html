@@ -1460,11 +1460,11 @@ window.wkForm=y=>formHTML(y); /* 시험용 */
 function formKey(youth){const t=st.t,c=st.c;const k=c==='SK'?(t==='기기변경'?'sk_chg':'sk_new'):c==='KT'?'kt':c==='LG'?'lg':null;return k&&(youth?k+'_y':k)}
 function formHTML(youth){const k=formKey(youth);if(!k)return '';const F=FM[k],r=calc(),m=r.m,c=(m.colors||[])[st.col];
  const n=x=>Math.round(x||0).toLocaleString('ko-KR');const sd=(r.fp.parts.find(([a])=>a.includes('선택약정'))||[,0])[1];
- const V={model:(mno(m)?mno(m)+' ':'')+m.n+(c?' '+c.name:''),fp:n(m.p),fp2:n(m.p),plan:r.plan.n,planA:r.plan.n,fee:n(r.fp.base),fee2:n(r.fp.base),sdisc:sd?n(sd):'',totdisc:sd?n(sd*stermOf()):'',
+ const V={model:m.n+(c?' '+c.name:''), /* 모델 번호(942 등)는 직원용이라 인쇄에는 안 넣음 */fp:n(m.p),fp2:n(m.p),plan:r.plan.n,planA:r.plan.n,fee:n(r.fp.base),fee2:n(r.fp.base),sdisc:sd?n(sd):'',totdisc:sd?n(sd*stermOf()):'',
   gs1:r.gs?n(r.gs):'',gs:n(r.gs),disc:n(r.disc),sup:n(r.gs+r.disc),dev:n(r.P),mon:r.n?String(r.n):'일시불',mFee:n(r.fee),mFeeA:n(r.fee),mInst:n(r.inst),mTot:n(r.inst+r.fee),
   adds:[...(st.adds||[]).map(x=>x.n),...(st.ins?[st.ins.n]:[])].join(', ')};
  const want=st.t==='기기변경'?['기기변경']:[st.t];if(r.n)want.push('할부');
- let h='';for(const [f,pos] of Object.entries(F)){if(f==='chk'||!pos||!V[f])continue;const [x,y,a,z]=pos;const val=(z==='s'&&f==='model')?(mno(m)?mno(m)+' ':'')+m.n:V[f];h+=`<span class="fv${z==='s'?' sm':''}" style="${a==='r'?'right:'+(100-x)+'%':'left:'+x+'%'};top:${y}%">${esc(val)}</span>`}
+ let h='';for(const [f,pos] of Object.entries(F)){if(f==='chk'||!pos||!V[f])continue;const [x,y,a,z]=pos;const val=(z==='s'&&f==='model')?m.n:V[f];h+=`<span class="fv${z==='s'?' sm':''}" style="${a==='r'?'right:'+(100-x)+'%':'left:'+x+'%'};top:${y}%">${esc(val)}</span>`}
  for(const [w,pos] of Object.entries(F.chk||{}))if(want.includes(w))h+=`<span class="fc" style="left:${pos[0]}%;top:${pos[1]}%">✔</span>`;
  return `<div class="fpage"><img src="forms/${k}.jpg" alt="">${h}</div>`}
 
