@@ -87,8 +87,8 @@ select,#consult input:not([type=range]){box-sizing:border-box;width:100%;min-hei
 .pic.has{cursor:zoom-in}
 #lb{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:50;padding:20px}
 #lb.on{display:flex}
-.lbc{background:#fff;border-radius:16px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px;width:min(92vw,820px)}
-.lbpair{display:flex;gap:8px;width:100%}.lbpair figure{flex:1;margin:0;text-align:center;font-size:13px;color:#666}#lb .lbpair img{width:100%;height:auto;aspect-ratio:1;max-height:56vh;object-fit:contain}
+.lbc{background:#fff;border-radius:16px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px;width:min(96vw,1180px)}
+.lbpair{display:flex;gap:8px;width:100%}.lbpair figure{flex:1;margin:0;text-align:center;font-size:13px;color:#666}#lb .lbpair img{width:100%;height:auto;aspect-ratio:1;max-height:74vh;object-fit:contain}
 #lb .nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 #lb button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #fff;background:transparent;color:#fff;font-weight:700;cursor:pointer}
 #lb .lbc button{border-color:#ccc;color:#111;display:flex;align-items:center;gap:6px;padding:0 14px 0 6px}
@@ -158,11 +158,11 @@ select,#consult input:not([type=range]){box-sizing:border-box;width:100%;min-hei
 #gd h1{font-size:22px;margin:0 0 6px}#gd h2{font-size:13px;margin:0 0 6px;padding-bottom:4px;border-bottom:1px solid #ddd}
 #gd h2 i{font-style:normal;display:inline-block;width:16px;height:16px;line-height:16px;text-align:center;border-radius:50%;background:#E5395B;color:#fff;font-size:10px}#gd h2 i+i,#gd h2 i:nth-of-type(2){background:#3b5bdb}#gd h2 i.g{background:#16a34a}
 .g-h{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #eee;padding-bottom:6px;margin-bottom:8px;font-weight:700}.g-c{font-size:18px;color:#3b5bdb}.g-s{font-size:12px}
-.g-top{display:grid;grid-template-columns:200px 1fr;gap:14px;border:1px solid #e5e5e5;border-radius:8px;padding:10px;margin-bottom:8px}
-.g-img{text-align:center}.g-img img{max-width:180px;max-height:190px;object-fit:contain}.g-col{font-weight:800;margin-top:4px}
+.g-top{display:grid;grid-template-columns:160px 1fr;gap:14px;border:1px solid #e5e5e5;border-radius:8px;padding:8px 10px;margin-bottom:8px;align-items:center}
+.g-img{text-align:center}.g-img img{max-width:150px;max-height:140px;object-fit:contain}.g-col{font-weight:800;margin-top:4px}
 .g-sg{display:grid;grid-template-columns:70px 1fr 70px 1fr;gap:3px 8px}.g-sg span{font-weight:800}.g-sg b{font-weight:400}.g-tag{margin-top:8px;display:inline-block;background:#222;color:#fff;padding:3px 10px;border-radius:4px;font-weight:700}
 .g-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px}.g-3>div,.g-c3,.g-2>div{border:1px solid #e5e5e5;border-radius:8px;padding:8px}
-.g-r{display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-bottom:1px solid #f1f1f1}.g-r span{font-weight:700;white-space:nowrap}.g-r b{text-align:right;font-weight:600}.g-r.red span{color:#E5395B}
+.g-r{display:flex;justify-content:space-between;gap:6px;padding:1.5px 0;border-bottom:1px solid #f1f1f1}.g-r span{font-weight:700;white-space:nowrap}.g-r b{text-align:right;font-weight:600}.g-r.red span{color:#E5395B}
 .g-t{display:flex;justify-content:space-between;margin-top:6px;font-weight:800;font-size:12px}.g-n{font-size:9px;color:#777;text-align:right}
 .g-b{margin:6px 0 0;padding-left:14px;font-size:10px;color:#333}.g-big{display:flex;justify-content:flex-end;align-items:baseline;gap:6px;margin-top:8px;color:#E5395B}.g-big b{font-size:20px}
 .pk{color:#E5395B}.g-cc{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
@@ -1473,7 +1473,7 @@ function guideHTML(){const r=calc(),m=r.m,c=(m.colors||[])[st.col],sp=specOf(m.n
   `요금에 포함된 무제한 통화·문자는 광고·상업 목적 이용 시 제한될 수 있습니다.`];
  const insX=(()=>{if(!st.ins)return '';const x=st.ins.i!=null?(INS[st.c]||[])[st.ins.i]:null;const d=INS_D[st.ins.n];if(d)return `보장 ${esc(d[2])} · 보상한도 ${esc(d[0])} · 자기부담금 ${esc(d[1])}`+(d[3]?`<br>${esc(d[3])}`:'');return x&&x[5]?esc(x[5]):''})();
  return `<div id="gd"><div class="g-h"><b class="g-c">${esc(st.c)}</b><span>${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일 · 구매 안내서</span><b class="g-s">${esc(wk.store||'')}</b></div>
- <div class="g-top"><div class="g-img">${c&&mainOf(m,c)?`<img src="${esc(mainOf(m,c))}" alt="">`:''}<div class="g-col">${esc(c?c.name:'')}</div></div>
+ <div class="g-top"><div class="g-img">${c&&mainOf(m,c)?`<img src="${esc(mainOf(m,c))}" alt="">`:''}</div>
   <div class="g-spec"><h1>${esc(m.n)}</h1><div class="g-sg">${spec.map(([k,v])=>`<span>${k}</span><b>${esc(v)}</b>`).join('')}</div><div class="g-tag">${esc(st.c)} · ${esc(st.t)}</div></div></div>
  <div class="g-3"><div><h2>단말구매내역 <i>A</i></h2>${A}<div class="g-t ga"><span>월 단말기 할부금</span><b>${W(r.inst)}</b></div></div>
   <div><h2>요금내역 <i>B</i></h2>${B}<div class="g-t gb"><span>월 납부 요금</span><b>${W(r.fee-(r.fp.add||0))}</b></div></div>
