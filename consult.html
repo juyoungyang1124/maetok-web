@@ -666,7 +666,17 @@ const LG_PP={OTT:['넷플릭스','유튜브 프리미엄','디즈니+','티빙',
  DAILY:['구글원','모아진','교보문고 sam','지니뮤직','밀리의 서재']};
 function lgPlanNo(){if(st.c!=='LG')return '';const p=plansFor('LG').find(x=>x.k===st.plan);const m=p&&p.n.match(/플러스플랜\s?(95|105|115|130)/);return m?m[1]:''}
 function lgBenefitText(){const n=lgPlanNo();if(!n)return '';const a=[];if(n!=='95'&&st.ott)a.push('프리미엄플러스 '+st.ott);if(st.daily)a.push('데일리플러스 '+st.daily);return a.join(' · ')}
-function renderLgPP(){let el=$('lgpp');if(!el){el=document.createElement('div');el.id='lgpp';$('pinfo').after(el)}const n=lgPlanNo();if(!n){el.innerHTML='';return}
+/* SK 베스트·KT 초이스: 같은 요금제의 OTT·혜택 종류를 단추로 골라 요금제를 바꿈 */
+function ppBase(c,n){let m;if(c==='SK'&&(m=n.match(/^베스트 (Max|Pro|109|99|89)(?:\((.+)\))?$/)))return['베스트 '+m[1],m[2]||''];
+ if(c==='KT'&&(m=n.match(/^초이스 더블\s*(.*)$/)))return['초이스 더블',m[1]||''];
+ if(c==='KT'&&(m=n.match(/^초이스\s?(130|110|90)\s*(.*)$/)))return['초이스'+m[1],m[2]||''];return null}
+function renderPP(el){const all=plansFor(st.c),cur=all.find(x=>x.k===st.plan),b=cur&&ppBase(st.c,cur.n);if(!b){el.innerHTML='';return}
+ const opts=all.map(x=>({x,r:ppBase(st.c,x.n)})).filter(o=>o.r&&o.r[0]===b[0]&&o.r[1]);if(!opts.length){el.innerHTML='';return}
+ el.innerHTML=`<div class="favq lgpp"><small>${st.c==='SK'?'OTT·혜택 (택1)':'OTT·구독 (택1)'}</small>${opts.map(o=>`<button type="button" data-ppk="${esc(o.x.k)}" aria-pressed="${o.x.k===st.plan}">${esc(o.r[1])}</button>`).join('')}</div>`}
+document.addEventListener('click',e=>{const o=e.target.closest('#lgpp [data-ppk]');if(!o)return;let k=o.dataset.ppk;
+ if(k===st.plan){const all=plansFor(st.c),cur=all.find(x=>x.k===k),b=ppBase(st.c,cur.n),base=all.find(x=>{const r=ppBase(st.c,x.n);return r&&r[0]===b[0]&&!r[1]});if(!base)return;k=base.k}
+ const sel=$('plan');sel.value=k;sel.dispatchEvent(new Event('change'))});
+function renderLgPP(){let el=$('lgpp');if(!el){el=document.createElement('div');el.id='lgpp';$('plan').after(el)}if(st.c!=='LG'){renderPP(el);return}const n=lgPlanNo();if(!n){el.innerHTML='';return}
  const A=LG_PP.AMT[n]||{};const b=(k,v,on,amt)=>`<button type="button" data-${k}="${esc(v)}" aria-pressed="${on}">${esc(v)}${amt?` <b>${won(amt)}</b>`:''}</button>`;
  el.innerHTML=`<div class="favq lgpp">${n!=='95'?`<small>프리미엄플러스 (OTT 택1)</small>${LG_PP.OTT.map(v=>b('ott',v,st.ott===v,A[v])).join('')}${b('ott','디바이스·기타',st.ott==='디바이스·기타')}`:''}<small>데일리플러스 (택1)</small>${LG_PP.DAILY.map(v=>b('daily',v,st.daily===v)).join('')}</div>`}
 document.addEventListener('click',e=>{const o=e.target.closest('#lgpp [data-ott]'),d=e.target.closest('#lgpp [data-daily]');if(o){st.ott=st.ott===o.dataset.ott?'':o.dataset.ott;renderLgPP()}else if(d){st.daily=st.daily===d.dataset.daily?'':d.dataset.daily;renderLgPP()}});
