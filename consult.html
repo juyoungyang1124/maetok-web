@@ -43,6 +43,7 @@ nav button[aria-selected=true]{background:var(--ink);color:var(--bg);border-colo
     <button id="t-wired" role="tab" aria-selected="false">유선 상담</button>
     <button id="t-admin" role="tab" aria-selected="false">가격 관리</button>
     <button id="t-guide" type="button">데이터 전송 가이드</button>
+    <button id="t-blank" type="button">빈 서식지</button>
   </nav>
 </header>
 <p class="sample">공통지원금은 12/15 기준 SK T다이렉트샵 · KT닷컴 · U+샵 요금제별 금액이에요. 색상·사진은 T다이렉트샵 기준이고, 추가지원금은 아직 비어 있어요.</p>
@@ -125,6 +126,7 @@ select,#consult input:not([type=range]){box-sizing:border-box;width:100%;min-hei
 .sv{display:flex;gap:4px}.sv button:first-child{flex:1}.sv .x{width:44px;flex:none;text-align:center}
 #qt{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
 #qt.on{display:flex}
+#bf{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:70}#bf[hidden]{display:none}
 /* 요금 칸 아래 특가표 조건 부가서비스: 체크 상자 대신 [출력하기] 같은 단추, 누르면 진해짐 */
 .spc{display:flex!important;flex-wrap:wrap;gap:8px!important}
 .spc>b,.spc .spn,.spc .spx{flex-basis:100%}
@@ -489,6 +491,7 @@ td input.nm{text-align:start}
 <button type="button" class="pkb" data-pk="youth">📄 상담 내역서 + 서식지 <small>청소년</small></button>
 <button type="button" class="pkb" data-pk="none">🧾 상담 내역서만</button>
 <div class="dgn" id="pkN"></div></div></div>
+<div id="bf" role="dialog" aria-label="빈 서식지 인쇄" hidden><div class="dgw" style="width:min(560px,96vw)"><div class="dgh"><b>빈 서식지</b><span>아무것도 채우지 않은 통신사 서식지 앞장을 인쇄합니다.</span><button type="button" id="bfX" aria-label="닫기">✕</button></div><div id="bfL"></div></div></div>
 <div id="dg" role="dialog" aria-label="데이터 전송 가이드" hidden><div class="dgw"><div class="dgh"><b>데이터 전송 가이드</b><span>손님께 드릴 가이드를 골라 [인쇄]를 누르세요. 미리 뽑아 두셔도 됩니다.</span><button type="button" id="dgX" aria-label="닫기">✕</button></div><div id="dgL"></div><div class="dgn">제로노트 데이터전송 가이드 (2024) · 기종·앱 화면이 바뀌었을 수 있어요</div></div></div>
 <div id="qt" role="dialog" aria-modal="true" aria-label="손님용 견적"><div class="qc" id="qc"></div></div>
 <section id="wired">
@@ -1476,6 +1479,15 @@ function wkPrintVia(bodyCls,wrapHTML,title){const B=wkBridge();if(!B||!B.printHt
  const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
  const html=`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=794"><style>${css}</style><style>html,body{background:#fff!important;color:#111!important;margin:0}</style></head><body class="${bodyCls}">${wrapHTML}</body></html>`;
  try{const r=JSON.parse(B.printHtml(html,title||'따르릉워크온')||'{}');return !!r.ok}catch(e){return false}}
+
+/* 빈 서식지 인쇄: 상담 내용 없이 서식지 앞장 그림만 */
+const BLANK=[['SKT','신규·번호이동 (이동전화 신규계약서)','sk_new'],['SKT','기기변경 (단말기/USIM 변경 신청서)','sk_chg'],['KT','무선 신청서','kt'],['LG U+','가입신청서','lg']];
+$('t-blank').onclick=()=>{$('bfL').innerHTML=BLANK.map(([c,n,k])=>`<div class="dgr"><span><b style="color:#1F5BD6">${c}</b> ${esc(n)}</span><button type="button" data-bf="${k}">🖨 성인</button><button type="button" data-bf="${k}_y">🖨 청소년</button></div>`).join('');$('bf').hidden=false};
+$('bfX').onclick=()=>$('bf').hidden=true;
+$('bf').onclick=e=>{if(e.target.id==='bf'){$('bf').hidden=true;return}const b=e.target.closest('[data-bf]');if(!b)return;
+ let gp=$('gp');if(!gp){gp=document.createElement('div');gp.id='gp';document.body.appendChild(gp)}gp.innerHTML=`<img src="forms/${b.dataset.bf}.jpg" alt="">`;
+ if(wkPrintVia('gprint',`<div id="gp">${gp.innerHTML}</div>`,'빈서식지'))return;
+ const im=gp.querySelector('img');(im.complete?Promise.resolve():new Promise(ok=>{im.onload=im.onerror=ok})).then(()=>{document.body.classList.add('gprint');window.print();setTimeout(()=>document.body.classList.remove('gprint'),500)})};
 let GD=null;
 async function dgOpen(){if(!GD){try{GD=await fetch('guides/list.json?v=1').then(r=>r.json())}catch(e){GD=[]}}
  const A=GD.filter(g=>/[→]/.test(g.t)),B=GD.filter(g=>!/[→]/.test(g.t));
