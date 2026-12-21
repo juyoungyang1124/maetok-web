@@ -1469,6 +1469,13 @@ function formHTML(youth){const k=formKey(youth);if(!k)return '';const F=FM[k],r=
  return `<div class="fpage"><img src="forms/${k}.jpg" alt="">${h}</div>`}
 
 /* 데이터 전송 가이드: guides/list.json 목록, 그림은 인쇄, PDF는 새 창 */
+
+/* 태블릿 앱 안에서는 window.print()가 안 되므로, 인쇄할 부분만 HTML로 만들어 앱의 인쇄 창(와이파이 프린터)으로 보냄 */
+function wkBridge(){try{return window.maetokAndroid||(window.parent&&window.parent.maetokAndroid)||null}catch(e){return null}}
+function wkPrintVia(bodyCls,wrapHTML,title){const B=wkBridge();if(!B||!B.printHtml)return false;
+ const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
+ const html=`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=794"><style>${css}</style><style>html,body{background:#fff!important;color:#111!important;margin:0}</style></head><body class="${bodyCls}">${wrapHTML}</body></html>`;
+ try{const r=JSON.parse(B.printHtml(html,title||'따르릉워크온')||'{}');return !!r.ok}catch(e){return false}}
 let GD=null;
 async function dgOpen(){if(!GD){try{GD=await fetch('guides/list.json?v=1').then(r=>r.json())}catch(e){GD=[]}}
  const A=GD.filter(g=>/[→]/.test(g.t)),B=GD.filter(g=>!/[→]/.test(g.t));
@@ -1477,12 +1484,12 @@ async function dgOpen(){if(!GD){try{GD=await fetch('guides/list.json?v=1').then(
 $('t-guide').onclick=dgOpen;$('dgX').onclick=()=>$('dg').hidden=true;$('dg').onclick=e=>{if(e.target.id==='dg')$('dg').hidden=true;
  const b=e.target.closest('[data-gp]');if(!b)return;const g=GD.find(x=>x.id===b.dataset.gp);let gp=$('gp');if(!gp){gp=document.createElement('div');gp.id='gp';document.body.appendChild(gp)}
  gp.innerHTML=g.img.map(n=>`<img src="guides/${n}" alt="">`).join('');
- Promise.all([...gp.querySelectorAll('img')].map(im=>im.complete?1:new Promise(ok=>{im.onload=im.onerror=ok}))).then(()=>{document.body.classList.add('gprint');window.print();setTimeout(()=>document.body.classList.remove('gprint'),500)})};
+ if(wkPrintVia('gprint',`<div id="gp">${gp.innerHTML}</div>`,'데이터전송가이드'))return;Promise.all([...gp.querySelectorAll('img')].map(im=>im.complete?1:new Promise(ok=>{im.onload=im.onerror=ok}))).then(()=>{document.body.classList.add('gprint');window.print();setTimeout(()=>document.body.classList.remove('gprint'),500)})};
 /* [출력하기]: 구매 안내서를 만들어 그 부분만 인쇄 */
 $('copy').onclick=()=>{const k=formKey(false);$('pkN').textContent=k?('서식지: '+({sk_new:'SKT 신규계약서',sk_chg:'SKT 단말기/USIM 변경 신청서',kt:'KT 무선 신청서',lg:'LG U+ 가입신청서'}[k]||k)+' 앞장 · 상담 화면의 통신사·가입유형 기준'):'이 통신사는 서식지가 없어 상담 내역서만 출력돼요';
  document.querySelectorAll('#pk [data-pk]').forEach(b=>b.hidden=!k&&b.dataset.pk!=='none');$('pk').hidden=false};
 $('pkX').onclick=()=>$('pk').hidden=true;$('pk').onclick=e=>{if(e.target.id==='pk'){$('pk').hidden=true;return}const b=e.target.closest('[data-pk]');if(b){$('pk').hidden=true;qPrint(b.dataset.pk)}};
-let qpBusy=false;function qPrint(fs){if(qpBusy)return;qpBusy=true;setTimeout(()=>qpBusy=false,1500);$('qc').innerHTML=guideHTML()+(fs==='none'?'':formHTML(fs==='youth'));$('qt').classList.add('on');document.body.classList.add('qprint');Promise.all([...$('qc').querySelectorAll('img')].map(im=>im.complete?1:new Promise(ok=>{im.onload=im.onerror=ok}))).then(()=>setTimeout(()=>{window.print();setTimeout(()=>{document.body.classList.remove('qprint');$('qt').classList.remove('on')},500)},50))};
+let qpBusy=false;function qPrint(fs){if(qpBusy)return;qpBusy=true;setTimeout(()=>qpBusy=false,1500);$('qc').innerHTML=guideHTML()+(fs==='none'?'':formHTML(fs==='youth'));$('qt').classList.add('on');if(wkPrintVia('qprint',$('qt').outerHTML,'구매안내서')){$('qt').classList.remove('on');return}document.body.classList.add('qprint');Promise.all([...$('qc').querySelectorAll('img')].map(im=>im.complete?1:new Promise(ok=>{im.onload=im.onerror=ok}))).then(()=>setTimeout(()=>{window.print();setTimeout(()=>{document.body.classList.remove('qprint');$('qt').classList.remove('on')},500)},50))};
 /* 따르릉워크온 [신규 개통 등록 → 상담 불러오기]에 넘길 값 (저장할 때 함께 적어 둠) */
 function wkExport(){try{const r=calc(),m=r.m;return {v:1,carrier:st.c,model:(mno(m)?mno(m)+' ':'')+m.n+colName(),join_type:st.t,plan:r.plan.n,plan_fee:r.fp.base,
  contract:st.meth==='선택약정'?'선약'+stermOf():'공시',months:r.n,factory_price:m.p,gs:r.gs,extra_support:r.disc,payback:r.pb||0,principal:r.P,open_date:st.odate||'',
