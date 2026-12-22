@@ -356,6 +356,14 @@ body.ssheet #sSheet{display:flex}
 #vdDlg.hidden{display:none}
 #umDlg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px}
 #umDlg.hidden{display:none}
+#prDlg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px}
+#prDlg.hidden{display:none}
+#prDlg .cbox{background:#fff;border-radius:14px;width:100%;max-width:1180px;max-height:92vh;overflow:auto;padding:18px 18px 16px}
+.prt td.num,.prt th.num{text-align:right;font-variant-numeric:tabular-nums}
+.prt td.neg{color:#d12d4b;font-weight:700}
+.prt tr.sec td{background:#fffbe6;font-weight:800}
+.prt tr.car td{background:#eef2fb;font-weight:800}
+label.fld .polpick{margin-top:4px;width:100%;font-size:13px;padding:4px 6px;border:1px dashed #c9a400;border-radius:6px;background:#fffbe6}
 #umDlg .cbox{background:#fff;border-radius:14px;width:100%;max-width:1180px;max-height:92vh;overflow:auto;padding:18px 18px 16px}
 .umt{width:100%;border-collapse:collapse;font-size:13px}
 .umt th{position:sticky;top:-18px;background:#f6f6f6;text-align:left;font-weight:700;padding:6px;border-bottom:1px solid #ddd;white-space:nowrap}
@@ -547,9 +555,10 @@ body.ssheet #sSheet{display:flex}
         <div class="sbar">
           <input id="sMonth" type="month" aria-label="정산월 고르기" title="정산월">
           <input id="sQ" type="search" placeholder="이름, 전화번호, 기종, 거래처, 판매자 찾기" aria-label="정산 건 찾기">
-          <button class="ghost" id="sSheetBtn" type="button">정산서 보기</button>
+          <button class="ghost hidden" id="sSheetBtn" type="button">정산서 보기</button>
           <button class="ghost hidden" id="sVdBtn" type="button">거래처 기본 부가</button>
           <button class="ghost hidden" id="sUmBtn" type="button">거래처·매장 기준표</button>
+          <button class="ghost" id="sPrBtn" type="button">판매단가표</button>
           <button class="ghost hidden" id="sImpBtn" type="button">과거 정산서 가져오기</button>
         </div>
         <div id="sSum"></div>
@@ -557,7 +566,7 @@ body.ssheet #sSheet{display:flex}
       </div>
       <div id="sForm"><div class="empty">왼쪽에서 건을 고르거나, 개통서류를 올려 새로 쓰세요.</div></div>
       <div id="sSheet">
-        <div class="shbar"><button class="ghost" id="sSheetBack" type="button">‹ 목록으로</button><h2 id="sSheetTitle"></h2>
+        <div class="shbar"><button class="ghost hidden" id="sSheetBack" type="button">‹ 목록으로</button><input id="sShMonth" type="month" aria-label="정산월 고르기" title="정산월"><h2 id="sSheetTitle"></h2>
           <button class="ghost hidden" id="sSheetCsv" type="button">엑셀용 파일로 받기</button><span class="snote" id="sSheetNote"></span></div>
         <div id="sSheetTools"></div>
         <div id="sSheetBox"></div>
@@ -621,6 +630,7 @@ body.ssheet #sSheet{display:flex}
 </div></div>
 <div id="vdDlg" class="hidden" role="dialog" aria-label="거래처 기본 부가서비스"><div class="cbox" id="vdBox"></div></div>
 <div id="umDlg" class="hidden" role="dialog" aria-label="거래처·매장 기준표"><div class="cbox" id="umBox"></div></div>
+<div id="prDlg" class="hidden" role="dialog" aria-label="판매단가표"><div class="cbox" id="prBox"></div></div>
 <div id="sumCost" class="hidden" role="dialog" aria-label="달마다 적는 비용"><div class="cbox" id="sumCostBox"></div></div>
 <div id="toast" role="status"></div>
 
@@ -1493,7 +1503,7 @@ function renderSettleForm() {
   h += '</div>';
   if (!edit) h += `<div class="snote">${c.status === 'confirmed' && c.created_by === ST.me ? '관리자가 확인한 건이라 더 고칠 수 없습니다.' : '다른 직원이 쓴 건이라 볼 수만 있습니다.'}</div>`;
   $('sForm').innerHTML = h;
-  try { umHint(); } catch (e) { }
+  try { umHint(); sPriceSuggest(); } catch (e) { }
   const ta = $('sForm').querySelector('textarea[data-f="memo"]'); if (ta) ta.rows = 4;
   $('sForm').scrollTop = 0;
   sRecalc();
@@ -1522,8 +1532,9 @@ function sRecalc() {
 }
 // 새 건에서 거래처를 넣으면, 그 거래처로 최근 매장톡에 등록한 건에서 절반 이상 들어간 부가서비스(이름·흔한 금액)를 채움
 async function sVendorAddons(vendor) {
-  const c = ST.cur, box = $('sItems'); if (!c || !c._new || !box || !vendor) return;
+  const c = ST.cur, box = $('sItems'); if (!c || !(c._new || c.status === 'uploaded' || c.status === 'autofilled') || !box || !vendor) return;
   if (c._addonVendor === vendor) return; // 같은 거래처로 두 번 불려도 한 번만
+  if (c._pol) return; // 판매단가표 업체 정책으로 이미 채움
   // 직원이 직접 적은 부가서비스 줄이 있으면 건드리지 않음 (자동으로 채운 줄·제휴카드 기본 칸만 바꿈)
   const typed = () => [...box.querySelectorAll('.irow')].some(r => !r.dataset.auto && !r.dataset.def && (r.querySelector('.in').value.trim() || toInt(r.querySelector('.ia').value)));
   if (typed()) return;
@@ -1634,6 +1645,7 @@ async function openSheet() {
   }
   ST.sheetItems = items;
   document.body.classList.add('ssheet');
+  { const m = $('sShMonth'); if (m) m.value = ST.month || ''; }
   renderSheet();
 }
 function sheetGroups() {
@@ -2176,6 +2188,7 @@ function vdBind() {
   $('vdDlg').addEventListener('change', (e) => { if (e.target.classList.contains('num')) { let n = toInt(e.target.value); if (e.target.classList.contains('vm')) n = -Math.abs(n); e.target.value = n ? won(n) : ''; } });
   $('sVdBtn').addEventListener('click', vdOpen);
   umBind();
+  prBind();
 }
 // ---------- 거래처·매장 기준표 (019번 SQL). 보기는 대표·매니저, 고치기는 대표만 ----------
 // 개통건의 거래처 칸(예: '텔나라 무선')을 기준 거래처(예: '텔나라')에 맞추고, 계산서 시점·명의·정산 주체를 알려 줌
@@ -2214,6 +2227,46 @@ function umHint() {
   const v = umOf(el.value); if (!v) { if (h) h.remove(); return; }
   if (!h) { h = document.createElement('small'); h.className = 'vhint'; lab.appendChild(h); }
   h.textContent = umInfo(v);
+}
+function umCarrier() { // 거래처를 넣으면 통신사 칸이 비어 있을 때 채움
+  const f = $('sForm'), v = umOf((f.querySelector('[data-f="vendor"]') || {}).value), el = f.querySelector('[data-f="carrier"]');
+  if (!v || !el || el.disabled) return;
+  const cur = el.value.trim();
+  if (!cur) { el.value = v.carrier; el.closest('label').classList.add('auto'); ST.dirty = true; }
+  else if (cur !== v.carrier && !(cur === 'SKT' && v.carrier === 'SK') && !(cur === 'LGU+' && v.carrier === 'LG')) toast(`${v.name}는 ${v.carrier} 거래처입니다. 통신사 칸(${cur})을 확인해 주세요.`);
+}
+// 기본 리베이트: 최근 45일 안에 같은 거래처·같은 기종(+가입 유형·요금제)으로 적은 건이 있으면 그 정책명·금액을 미리 채움 (직원이 고칠 수 있음)
+let sBaseT = null;
+function sBaseSuggest() { clearTimeout(sBaseT); sBaseT = setTimeout(sBaseSuggest2, 250); }
+async function sBaseSuggest2() {
+  const c = ST.cur, f = $('sForm'); if (!c || !(c._new || c.status === 'uploaded' || c.status === 'autofilled')) return;
+  const g = k => ((f.querySelector(`[data-f="${k}"]`) || {}).value || '').trim();
+  const br = f.querySelector('[data-f="base_rebate"]'); if (!br || br.disabled) return;
+  if (toInt(br.value) && !br.closest('label').classList.contains('auto')) return;   // 직원이 적은 금액은 그대로
+  const vendor = g('vendor'), model = g('model'); if (!vendor || !model) return;
+  { if (polFor(g('carrier'), model, g('join_type'), g('contract')).length) return; const r = PR.cur && priceFind(g('carrier'), model, PR.cur, g('join_type')); const b = r && (r.by[g('join_type')] || null); if (b && b.rebate) return; } // 판매단가표에 정책 금액이 있으면 그걸 씀
+  const vb = umOf(vendor), since = ymd(new Date(Date.now() - 45 * 864e5));
+  const norm = t => String(t || '').replace(/\s/g, '').toLowerCase();
+  let rows = null;
+  for (const cols of ['id,vendor,model,join_type,plan,base_policy,base_rebate,open_date', 'id,vendor,model,join_type,plan,base_rebate,open_date']) {
+    try { const r = await sb.from('settle_cases_v').select(cols).eq('store_id', c.store_id).gte('open_date', since).order('open_date', { ascending: false }).limit(400); if (!r.error) { rows = r.data || []; break; } } catch (e) { }
+  }
+  if (!rows || ST.cur !== c) return;
+  const jt = g('join_type'), plan = norm(g('plan'));
+  let best = null, bs = 0;
+  for (const r of rows) {
+    if (c.id && r.id === c.id) continue;
+    if (!(r.base_rebate > 0) || norm(r.model) !== norm(model)) continue;
+    if (!(norm(r.vendor) === norm(vendor) || (vb && umOf(r.vendor) === vb))) continue;
+    const sc = 2 + (jt && r.join_type === jt ? 2 : 0) + (plan && norm(r.plan) === plan ? 1 : 0) + (norm(r.vendor) === norm(vendor) ? 0.5 : 0);
+    if (sc > bs) { best = r; bs = sc; }
+  }
+  if (!best) return;
+  br.value = won(best.base_rebate); br.closest('label').classList.add('auto');
+  const bp = f.querySelector('[data-f="base_policy"]');
+  if (bp && !bp.disabled && best.base_policy && (!bp.value.trim() || bp.closest('label').classList.contains('auto'))) { bp.value = best.base_policy; bp.closest('label').classList.add('auto'); }
+  ST.dirty = true; sRecalc();
+  toast(`최근 ${best.open_date} ${best.vendor} ${best.model}${best.join_type ? ' ' + best.join_type : ''} 건의 기본 리베이트 ${won(best.base_rebate)}원을 채웠습니다. 다르면 고쳐 주세요.`);
 }
 function umSel(key, val, opts) { return `<select data-um="${key}">${opts.map(o => `<option value="${esc(o)}"${String(val || '') === o ? ' selected' : ''}>${esc(o || '—')}</option>`).join('')}</select>`; }
 function umShops(vname) {
@@ -2266,6 +2319,294 @@ function umBind() {
     if (e.target.closest('#umEdit')) { UM.edit = !UM.edit; umRender(); return; }
     if (e.target.closest('#umSave')) umSave();
   });
+}
+// ---------- 판매단가표 (020번 SQL): 매장 관리자가 매일 엑셀을 올림 → 신규 개통 등록 자동 입력 · 고객상담 기종별 단가 ----------
+const PR = { cur: null, at: 0, ok: true, draft: null }; window.WK_PR = PR;
+async function priceLoad(force) {
+  if (!force && PR.cur && Date.now() - PR.at < 3 * 60 * 1000) return PR.cur;
+  try {
+    const { data, error } = await sb.from('price_sheets').select('id,uploaded_at,uploader_name,file_name,title,rows,policies').order('uploaded_at', { ascending: false }).limit(1);
+    let r2 = { data, error }; if (error) r2 = await sb.from('price_sheets').select('id,uploaded_at,uploader_name,file_name,title,rows').order('uploaded_at', { ascending: false }).limit(1);
+    const { data: d2, error: e2 } = r2; PR.ok = !e2; PR.cur = (!e2 && d2 && d2[0]) || null; PR.at = Date.now(); window.WK_PRICE = PR.cur; return PR.cur;
+  } catch (e) { PR.ok = false; PR.cur = null; }
+  window.WK_PRICE = PR.cur; return PR.cur;
+}
+function loadXlsx() {
+  if (window.XLSX) return Promise.resolve();
+  return new Promise((ok, no) => { const t = document.createElement('script'); t.src = 'vendor/xlsx.full.min.js'; t.onload = ok; t.onerror = () => no(new Error('엑셀 읽기 도구를 불러오지 못했습니다')); document.head.appendChild(t); });
+}
+const prNum = (v) => { if (v == null) return null; if (typeof v === 'number') return Math.round(v); const t = String(v).replace(/[,\s원]/g, ''); return /^-?\d+$/.test(t) ? Number(t) : null; };
+const prTxt = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+const prKey = (v) => prTxt(v).replace(/\s/g, '');
+function prTypes(t) { // '신규/010' → ['신규'], '신규/번이/기변' → 셋 다
+  const k = prKey(t), out = [];
+  if (/신규|010/.test(k)) out.push('신규'); if (/번호이동|번이|이동/.test(k)) out.push('번호이동'); if (/기기변경|기변|그대로/.test(k)) out.push('기기변경');
+  return out;
+}
+// 엑셀(첫 시트)을 읽어 줄 목록으로. 합쳐진 칸은 같은 값으로 채우고, '모델명' 이 있는 줄을 머리글로 봄
+function priceParse(buf) {
+  const all = XLSX.read(buf, { type: 'array', bookSheets: true }).SheetNames;
+  const wbOf = (nm) => XLSX.read(buf, { type: 'array', sheets: nm, dense: false, cellNF: true });
+  // 여러 시트가 있는 매장 엑셀: '판매 모델 공통지원금 + 유통망지원금 …' 표가 있는 시트(정상단가표 먼저)에서, 그 제목 줄부터 읽음
+  const WS = {}, AA = {};
+  const load = (name) => { if (AA[name]) return AA[name]; const ws = wbOf(name).Sheets[name]; WS[name] = ws; if (!ws || !ws['!ref']) return (AA[name] = []); // 표가 B2 처럼 A1 이 아닌 곳에서 시작해도 칸 번호를 A1 기준으로 맞춤
+    const rg = XLSX.utils.decode_range(ws['!ref']); rg.s.r = 0; rg.s.c = 0; if (rg.e.c > 80) rg.e.c = 80;
+    const A = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null, blankrows: true, range: XLSX.utils.encode_range(rg) });
+    (ws['!merges'] || []).forEach(m => { const v = (A[m.s.r] || [])[m.s.c]; for (let r = m.s.r; r <= m.e.r; r++) { A[r] = A[r] || []; for (let c = m.s.c; c <= m.e.c; c++) if (r !== m.s.r || c !== m.s.c) A[r][c] = v; } });
+    return (AA[name] = A); };
+  // 정책(리베이트): 단가표의 공통지원금 칸이 '=SK!D51' 처럼 통신사 시트를 가리키면, 그 줄의 '공시번이'·'공시기변'(리베이트)·'부가추가/추가' 값을 읽음
+  const polHead = {};
+  const polCols = (nm) => { if (nm in polHead) return polHead[nm]; const X = load(nm); let h = null;
+    for (let r = 0; r < Math.min(X.length, 20) && !h; r++) { const K = (X[r] || []).map(prKey); const n = K.findIndex(k => k === '공시번이'); if (n >= 0) h = { n, c: K.findIndex(k => k === '공시기변'), x: K.findIndex(k => k === '부가추가' || k === '추가') }; }
+    return (polHead[nm] = h); };
+  const polOf = (sheetNm, r, c, kind) => {
+    const ws = WS[sheetNm], cl = ws && ws[XLSX.utils.encode_cell({ r, c })], f = cl && cl.f; if (!f) return null;
+    const m = String(f).match(/^'?([^'!]+)'?!\$?([A-Z]{1,3})\$?(\d+)$/); if (!m || !all.includes(m[1])) return null;
+    const h = polCols(m[1]); if (!h) return null; const row = Number(m[3]) - 1, R = load(m[1])[row] || [];
+    const col = kind === '기기변경' ? h.c : h.n; if (col < 0) return null;
+    const reb = prNum(R[col]), ex = h.x >= 0 ? prNum(R[h.x]) : null;
+    return { rebate: reb || 0, extra: ex || 0, src: m[1] + '!' + XLSX.utils.encode_cell({ r: row, c: col }) };
+  };
+  const startOf = (A) => A.findIndex(R => (R || []).some(v => typeof v === 'string' && /유통망/.test(v) && /(공통|실구매|판매)/.test(v)));
+  const names = [...all].sort((a, b) => (b === '정상단가표') - (a === '정상단가표'));
+  let A = null, from = 0;
+  for (const nm of names) { const X = load(nm), st0 = startOf(X); if (st0 >= 0) { A = X; from = st0; priceParse.sheet = nm; break; } }
+  if (!A) { A = load(all[0]); from = 0; priceParse.sheet = all[0]; }
+  const rows = []; let H = null, sec = '', carry = {};
+  for (let i = from; i < A.length; i++) {
+    const R = A[i] || [], keys = R.map(prKey);
+    const mi = keys.indexOf('모델명');
+    if (mi >= 0) { // 머리글
+      const S = (A[i + 1] || []).map(prKey), col = (re) => keys.findIndex(k => re.test(k)), span = (re) => keys.map((k, j) => re.test(k) ? j : -1).filter(j => j >= 0);
+      const pair = (cols) => { const o = {}; cols.forEach(j => { if (/번호이동|번이/.test(S[j])) o['번호이동'] = j; else if (/기기변경|기변/.test(S[j])) o['기기변경'] = j; else if (!('any' in o)) o.any = j; }); return o; };
+      H = { model: mi, car: col(/^통신사/), grp: col(/모델그룹|개통유형|유형$/), cap: col(/^용량/), price: col(/^출고가/), plan: col(/^요금제/), fee: col(/^기본료/),
+        common: pair(span(/공통지원금|^공시지원금/)), store: pair(span(/유통망|추가지원/)), net: pair(span(/실구매|구매가/)), byType: keys.some(k => /개통유형/.test(k)) };
+      carry = {}; i++; continue;
+    }
+    const nonEmpty = keys.filter(Boolean);
+    if (!H || !nonEmpty.length) continue;
+    if (new Set(nonEmpty).size === 1 && nonEmpty.length > 3 && !prNum(R[H.price])) { sec = prTxt(R[keys.indexOf(nonEmpty[0])]); continue; } // 구역 제목 줄
+    const model = prTxt(R[H.model]), price = prNum(R[H.price]);
+    if (!model || price == null) continue;
+    const g = (k) => { const v = H[k] >= 0 ? prTxt(R[H[k]]) : ''; if (v) carry[k] = v; return v || carry[k] || ''; };
+    const carrier = (g('car').toUpperCase().match(/SK|KT|LG/) || [''])[0]; if (!carrier) continue;
+    const grp = g('grp'), types = H.byType ? prTypes(grp) : ['번호이동', '기기변경'];
+    const cell = (o, t) => { const j = [o[t], o.any, o['번호이동'], o['기기변경']].find(x => x != null); return j == null ? null : R[j]; };
+    const by = {};
+    for (const t of (types.length ? types : ['번호이동', '기기변경'])) {
+      const src = t === '신규' ? '번호이동' : t;
+      const cv = cell(H.common, src), sv = cell(H.store, src), nv = cell(H.net, src);
+      const cn = prNum(cv), sel = cn == null && /약정/.test(prTxt(cv));
+      const store = prNum(sv), net = prNum(nv);
+      if (cn == null && !sel && store == null && net == null) continue;
+      by[t] = { common: cn, sel, store, net: net != null ? net : (store != null ? price - (cn || 0) - store : null) };
+      if (!H.byType || t !== '신규') { // 정책 금액 (번이는 번이 줄, 기변은 기변 줄 — 합쳐진 칸이면 번이 줄)
+        const jc = H.common[src] != null ? H.common[src] : H.common['번호이동'], jn = H.common['번호이동'];
+        const p = (jc != null && polOf(priceParse.sheet, i, jc, src)) || (jn != null && polOf(priceParse.sheet, i, jn, src));
+        if (p) Object.assign(by[t], p);
+      }
+    }
+    if (!Object.keys(by).length) continue;
+    rows.push({ sec, carrier, grp: H.byType ? '' : grp, types: H.byType ? grp : '', model, cap: H.cap >= 0 ? prTxt(R[H.cap]) : '', price, plan: g('plan'), fee: g('fee'), by });
+  }
+  try { priceParse.pol = polParse(all, load, WS); } catch (e) { priceParse.pol = []; }
+  return rows;
+}
+// 업체별 정책: 'SK 주요모델'·'kt 주요모델'·'LG 주요모델' 시트의 「한음 OR PSNM」 같은 비교 구역(거래처 칸 = MAX 로 고른 업체)을 따라가
+// 업체마다 그 모델의 액면·구두·부가 금액(만원 단위)을 읽음. → [{c, v, d, jt, m, t, items:[[이름, 금액]], def}]
+function polParse(all, load, WS) {
+  const out = [], seen = new Set(), dc = XLSX.utils.decode_cell, ec = XLSX.utils.encode_cell;
+  const refs = (txt) => txt.split(',').map(x => { x = x.trim(); return /^\$?[A-Z]{1,3}\$?\d+$/.test(x) ? x.replace(/\$/g, '') : null; });
+  for (const nm of all) {
+    const car = (nm.toUpperCase().match(/^(SK|KT|LG)/) || [])[1]; if (!car || !/주요모델/.test(nm)) continue;
+    const A = load(nm), ws = WS[nm]; if (!ws) continue;
+    const F = (a) => { const c = ws[a]; return c && c.f ? String(c.f) : ''; };
+    const V = (r, c) => (A[r] || [])[c];
+    const T = (r, c) => prKey(V(r, c));
+    // 합산 칸 → 그 줄의 SUM 범위 (=M28 → =SUM(A28:L28))
+    const sumOf = (a) => { for (let k = 0; k < 4 && a; k++) { const f = F(a); let m = f.match(/^SUM\(\$?([A-Z]{1,3})\$?(\d+):\$?([A-Z]{1,3})\$?(\d+)\)$/i); if (m) return { r: Number(m[2]) - 1, c1: dc(m[1] + '1').c, c2: dc(m[3] + '1').c }; m = f.match(/^\$?([A-Z]{1,3})\$?(\d+)$/); a = m ? m[1] + m[2] : null; } return null; };
+    const dateNear = (r, c1, c2) => { for (let rr = r - 1; rr >= Math.max(0, r - 4); rr--) for (let cc = 0; cc <= Math.max(c2 + 2, 40); cc++) { const cl = ws[ec({ r: rr, c: cc })]; if (cl && cl.t === 'n' && cl.v > 40000 && cl.v < 60000 && cl.z && XLSX.SSF.is_date(cl.z)) { const d = XLSX.SSF.parse_date_code(cl.v); return d.m + '/' + d.d; } } return ''; };
+    const block = (a) => { // 그 업체 칸의 머리글(액면…)과 금액들
+      const s = sumOf(a); if (!s) return null;
+      let h = -1; for (let r = s.r - 1; r >= Math.max(0, s.r - 60); r--) { let txt = 0, aek = false; for (let c = s.c1; c <= s.c2; c++) { const k = T(r, c); if (k && prNum(V(r, c)) == null) txt++; if (/액면/.test(k)) aek = true; } if (aek && txt >= 1) { h = r; break; } }
+      if (h < 0) return null;
+      const items = []; for (let c = s.c1; c <= s.c2; c++) { const n = prTxt(V(h, c)); const x = Number(String(V(s.r, c) == null ? '' : V(s.r, c)).replace(/[,\s]/g, '')); if (n && x && isFinite(x)) items.push([n, Math.round(x * 10000)]); }
+      return { items, d: dateNear(h, s.c1, s.c2) };
+    };
+    for (let r = 0; r < A.length; r++) for (let c = 0; c < (A[r] || []).length; c++) {
+      const f = F(ec({ r, c })); if (!/MATCH\(MAX\(/i.test(f) || !/"/.test(f)) continue;
+      const args = refs((f.match(/MAX\(([^)]*)\)/i) || [])[1] || ''); const names = [...new Set((f.match(/"([^"]+)"/g) || []).map(x => x.slice(1, -1)).filter(x => x !== '목록없음'))];
+      if (!names.length || !args.some(Boolean)) continue;
+      // 같은 줄에서 같은 MAX(...) 를 쓰는 금액 칸 → 그 칸 머리글로 번이/기변, 그 줄의 모델명
+      let mc = -1; for (let cc = 0; cc < (A[r] || []).length; cc++) { const g = F(ec({ r, c: cc })); if (/^MAX\(/i.test(g) && refs(g.slice(4, -1)).join() === args.join()) { mc = cc; break; } }
+      if (mc < 0) continue;
+      let hr = -1; for (let rr = r - 1; rr >= Math.max(0, r - 60); rr--) if ((A[rr] || []).some(v => prKey(v) === '거래처')) { hr = rr; break; }
+      if (hr < 0) continue;
+      const hk = T(hr, mc), jt = /기변|기기변경/.test(hk) ? '기기변경' : /번이|mnp|번호이동/i.test(hk) ? '번호이동' : /신규|010/.test(hk) ? '신규' : ''; if (!jt) continue;
+      let modc = -1; for (let cc = mc - 1; cc >= 0; cc--) if (T(hr, cc) === '모델명') { modc = cc; break; }
+      const m = modc >= 0 ? prTxt(V(r, modc)) : ''; if (!m) continue;
+      const chosen = prTxt(V(r, c));
+      args.forEach((a, i) => { const v = names[i]; if (!a || !v) return; const key = car + '|' + v + '|' + jt + '|' + m; if (seen.has(key)) return;
+        const b = block(a), t = Number(String(V(dc(a).r, dc(a).c) == null ? '' : V(dc(a).r, dc(a).c)).replace(/[,\s]/g, '')); if (!b || !t || !isFinite(t)) return;
+        seen.add(key); out.push({ c: car, v, d: b.d, jt, m, t: Math.round(t * 10000), items: b.items, def: v === chosen }); });
+    }
+  }
+  return out;
+}
+// 모델 이름 맞추기: 'S26울트라' ↔ '갤럭시 S26 울트라 256', '아이폰17NP' ↔ '아이폰 17 256', '갤럭시무너폰' ↔ 'U+키즈폰 무너 에디션2'
+const PR_VAR = [['프로맥스', /프로맥스|promax|pro맥스/], ['맥스', /맥스|max/], ['프로', /프로|pro/], ['울트라', /울트라|ultra/], ['플러스', /플러스|\+|plus/], ['fe', /fe/], ['엣지', /엣지|edge/], ['에어', /에어|air/], ['듀오', /듀오|duo/]];
+function prNorm(t) { return String(t || '').toLowerCase().replace(/\s/g, '').replace(/\(.*?\)/g, '').replace(/갤럭시|galaxy|u\+|키즈폰|에디션\d*|new|np$/g, '').replace(/iphone/g, '아이폰').replace(/무너폰/g, '무너').replace(/(32|64|128|256|512|1t)(gb|g|tb)?$/, ''); }
+function prVars(n) { const out = []; let t = n; for (const [k, re] of PR_VAR) { if (re.test(t)) { out.push(k === '맥스' ? '프로맥스' : k); t = t.replace(re, ''); } } return { set: [...new Set(out)].sort().join(','), base: t.replace(/z(?=플립|폴드)/, '') }; }
+function priceFind(carrier, model, sheet, jt) {
+  sheet = sheet || PR.cur; if (!sheet || !model) return null;
+  const c = String(carrier || '').toUpperCase().replace('SKT', 'SK').replace('LGU+', 'LG').replace('U+', 'LG');
+  const f = prVars(prNorm(model)), cap = (String(model).match(/(128|256|512|1t)/i) || [])[1];
+  let best = null, bs = -1;
+  for (const r of sheet.rows || []) {
+    if (c && r.carrier !== c) continue;
+    if (jt && !r.by[jt] && !(jt === '신규' && r.by['번호이동'])) continue;
+    const v = prVars(prNorm(r.model)); if (!v.base || v.set !== f.set) continue;
+    const fb = f.base.replace(/[^0-9a-z가-힣]/g, ''), rb = v.base.replace(/[^0-9a-z가-힣]/g, '');
+    if (!(fb.includes(rb) || rb.includes(fb))) continue;
+    const rc = (String(r.cap).match(/(128|256|512|1t)/i) || [])[1];
+    if (cap && rc && cap.toLowerCase() !== rc.toLowerCase()) continue;
+    const sc = rb.length + (fb === rb ? 5 : 0); if (sc > bs) { best = r; bs = sc; }
+  }
+  return best;
+}
+window.WK_PRICE_FIND = (carrier, model, jt) => priceFind(carrier, model, null, jt);
+window.WK_PRICE_LOAD = () => priceLoad();
+function prWhen(x) { if (!x) return ''; const d = new Date(x.uploaded_at); if (isNaN(d)) return ''; return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
+function prTable(rows) {
+  const T = ['번호이동', '기기변경', '신규'], has = T.filter(t => rows.some(r => r.by[t]));
+  const n = (v) => v == null ? '' : won(v);
+  let h = `<table class="umt prt"><thead><tr><th>통신사</th><th>모델</th><th>용량</th><th class="num">출고가</th><th>요금제</th>${has.map(t => `<th class="num">${t}<br><small>공통 · 유통망 · 실구매</small></th>`).join('')}</tr></thead><tbody>`;
+  let sec = null, car = null;
+  rows.forEach(r => {
+    if (r.sec !== sec) { sec = r.sec; car = null; if (sec) h += `<tr class="sec"><td colspan="${5 + has.length}">${esc(sec)}</td></tr>`; }
+    h += `<tr><td>${car === r.carrier ? '' : esc(r.carrier)}</td><td class="nm">${esc(r.model)}${r.types ? ` <small>${esc(r.types)}</small>` : ''}</td><td>${esc(r.cap)}</td><td class="num">${n(r.price)}</td><td><small>${esc(r.plan)}</small></td>` +
+      has.map(t => { const b = r.by[t]; return b ? `<td class="num">${b.sel ? '선택약정' : n(b.common)} · ${n(b.store)} · <span class="${b.net < 0 ? 'neg' : ''}">${n(b.net)}</span>${b.rebate ? `<br><small title="${esc(b.src || '')}">리베 ${n(b.rebate + (b.extra || 0))}</small>` : ''}</td>` : '<td></td>'; }).join('') + '</tr>';
+    car = r.carrier;
+  });
+  return h + '</tbody></table>';
+}
+async function prOpen() {
+  await priceLoad(true); PR.draft = null; $('prDlg').classList.remove('hidden'); prRender();
+}
+function prRender() {
+  const can = ST.owner, x = PR.draft || PR.cur;
+  $('prBox').innerHTML = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">판매단가표</h3>
+    <span class="snote" style="margin:0">${PR.draft ? '미리보기 — 아직 저장 안 됨' : PR.cur ? `${prWhen(PR.cur)} 올림${PR.cur.uploader_name ? ' · ' + esc(PR.cur.uploader_name) : ''}${PR.cur.file_name ? ' · ' + esc(PR.cur.file_name) : ''}` : PR.ok ? '아직 올린 단가표가 없습니다' : '단가표 표가 아직 없습니다. 020번 SQL을 먼저 실행해 주세요.'}</span><span style="flex:1"></span>
+    ${can && PR.ok ? `<label class="ghost" style="cursor:pointer;padding:8px 12px;border:1px solid #ccc;border-radius:999px;font-weight:700">엑셀 올리기<input type="file" id="prFile" accept=".xlsx,.xls" hidden></label>` : ''}
+    ${PR.draft ? '<button type="button" class="primary" id="prSave">이대로 저장</button>' : ''}<button type="button" class="ghost" id="prClose">닫기</button></div>
+    <div class="snote" style="margin:8px 0">매장 공통 단가표입니다. 신규 개통 등록에서 통신사·기종·가입 유형을 넣으면 출고가·공시/선약·추가지원금(유통망지원금)·페이백(실구매가 마이너스일 때)이 채워지고, 고객상담에서도 기종별로 오늘 단가가 보입니다.</div>
+    ${x ? `<div class="snote" style="margin:0 0 6px">정상단가표 ${x.rows.length}줄${(x.policies || []).length ? ` · 업체별 정책 ${x.policies.length}개 (${[...new Set(x.policies.map(p => p.c + ' ' + p.v))].join(', ')})` : ''}</div>` + prTable(x.rows) : ''}`;
+}
+async function prPick(file) {
+  if (!file) return;
+  try {
+    await loadXlsx();
+    const rows = priceParse(await file.arrayBuffer());
+    if (!rows.length) { toast('단가표에서 모델 줄을 찾지 못했습니다. 머리글에 「모델명」「출고가」 칸이 있는지 확인해 주세요.'); return; }
+    PR.draft = { uploaded_at: new Date().toISOString(), file_name: file.name + (priceParse.sheet ? ' · ' + priceParse.sheet + ' 시트' : ''), rows, policies: priceParse.pol || [] }; prRender();
+  } catch (e) { toast('엑셀을 읽지 못했습니다: ' + e.message); }
+}
+async function prSave() {
+  const d = PR.draft; if (!d) return;
+  const { error } = await sb.from('price_sheets').insert({ file_name: d.file_name, rows: d.rows, policies: d.policies || [], uploader_name: ST.myName || null, title: (new Date().getMonth() + 1) + '월 ' + new Date().getDate() + '일 판매단가표' });
+  if (error) { toast('저장하지 못했습니다. 대표·매장관리자만 올릴 수 있습니다.'); return; }
+  toast(`판매단가표 ${d.rows.length}줄${(d.policies || []).length ? ` · 업체별 정책 ${d.policies.length}개` : ''}을 저장했습니다. 모든 매장에 바로 적용됩니다.`);
+  PR.draft = null; await priceLoad(true); prRender();
+  const fr = $('coFrame'); try { fr && fr.contentWindow && fr.contentWindow.wkPriceRefresh && fr.contentWindow.wkPriceRefresh(); } catch (e) { }
+}
+function prBind() {
+  $('sPrBtn').addEventListener('click', prOpen);
+  $('prDlg').addEventListener('click', (e) => {
+    if (e.target.closest('#prClose') || e.target === $('prDlg')) { $('prDlg').classList.add('hidden'); return; }
+    if (e.target.closest('#prSave')) prSave();
+  });
+  $('prDlg').addEventListener('change', (e) => { if (e.target.id === 'prFile') prPick(e.target.files[0]); });
+}
+// 업체별 정책: 기종·가입 유형에 맞는 업체 정책들 (리베 큰 순). 단가표가 고른 업체(def)가 맨 앞
+function polNorm(t) { return String(t || '').toLowerCase().replace(/\s|-/g, '').replace(/\(.*?\)/g, '').replace(/갤럭시|galaxy|u\+|new|np$/g, '').replace(/iphone|아이폰/g, '').replace(/(32|64|128|256|512|1t)(gb|g|tb)?$/, ''); }
+function polFor(carrier, model, jt, contract, sheet) {
+  sheet = sheet || PR.cur; const P = sheet && sheet.policies; if (!P || !P.length || !model || !jt) return [];
+  const c = String(carrier || '').toUpperCase().replace('SKT', 'SK').replace('LGU+', 'LG').replace('U+', 'LG');
+  const f = prVars(polNorm(model)), cap = (String(model).match(/(512|1t)/i) || [])[1] || '';
+  const sel = /선약|선택/.test(contract || ''), J = jt === '신규' ? ['신규', '번호이동'] : [jt];
+  let L = P.filter(p => p.c === c && J.includes(p.jt) && (() => { const g = prVars(polNorm(p.m)), pc = (String(p.m).match(/(512|1t)/i) || [])[1] || ''; return g.set === f.set && g.base === f.base && pc.toLowerCase() === cap.toLowerCase(); })());
+  if (jt === '신규' && L.some(p => p.jt === '신규')) L = L.filter(p => p.jt === '신규');
+  const ys = L.filter(p => /선약/.test(p.m)), ns = L.filter(p => !/선약/.test(p.m)); L = sel ? (ys.length ? ys : ns) : (ns.length ? ns : ys);
+  const by = new Map(); L.forEach(p => { const o = by.get(p.v); if (!o || (p.def && !o.def) || (p.def === o.def && p.t > o.t)) by.set(p.v, p); });
+  return [...by.values()].sort((a, b) => (b.def - a.def) || (b.t - a.t));
+}
+const polName = (p, sheet) => [p.v, p.d || prWhen(sheet || PR.cur).split(' ')[0], '정책'].filter(Boolean).join(' ');
+const polKind = (n, a) => /액면/.test(n) ? 'base' : /그레이드/.test(n) ? '그레이드' : (a < 0 || /차감|축소/.test(n)) ? '차감' : /구두/.test(n) ? '구두' : /부가|보험|올케어|마스콜|필수팩|필팩|필L|구독|유튭|ott|캐치콜|우주|패스|지니|제카|제휴/i.test(n) ? 'item' : '구두';
+function polList() { // 정책명 칸 보기: 이 기종의 업체 정책 전부
+  const f = $('sForm'), g = k => ((f.querySelector(`[data-f="${k}"]`) || {}).value || '').trim(), dl = $('dlPolicy'); if (!dl) return [];
+  const L = polFor(g('carrier'), g('model'), g('join_type'), g('contract'));
+  if (L.length) dl.innerHTML = L.map(p => `<option value="${esc(polName(p))}" label="${esc(won(p.t) + (p.def ? ' · 단가표 기준' : ''))}">`).join('');
+  // 정책명 칸 바로 아래: 업로드한 업체 정책 고르기 (재고 없어 다른 업체로 판 경우 등)
+  const bp = f.querySelector('[data-f="base_policy"]'), lab = bp && bp.closest('label'); let sel = f.querySelector('select[data-polpick]');
+  if (lab && L.length && !bp.disabled) {
+    if (!sel) { lab.insertAdjacentHTML('beforeend', '<select data-polpick="1" class="polpick" aria-label="업체 정책 고르기"></select>'); sel = lab.querySelector('select[data-polpick]'); }
+    const cur = ST.cur && ST.cur._pol;
+    sel.innerHTML = '<option value="">업체 정책 고르기 ▾</option>' + L.map((p, i) => { const k = p.c + '|' + p.v + '|' + p.jt + '|' + p.m; return `<option value="${i}"${k === cur ? ' selected' : ''}>${esc(polName(p))} · ${esc(won(p.t))}${p.def ? ' (단가표 기준)' : ''}</option>`; }).join('');
+    sel._L = L;
+  } else if (sel) sel.remove();
+  return L;
+}
+function polApply(p, quiet) {
+  const c = ST.cur, f = $('sForm'), box = $('sItems'); if (!c || !p || !box) return;
+  const el = k => f.querySelector(`[data-f="${k}"]`);
+  c._pol = p.c + '|' + p.v + '|' + p.jt + '|' + p.m;
+  // 전에 자동으로 채운 줄은 지우고 새 정책으로
+  [...box.querySelectorAll('.irow[data-auto]')].forEach(r => r.remove());
+  f.querySelectorAll('[data-kind-box] .irow[data-auto]').forEach(r => { r.querySelector('.in').value = ''; r.querySelector('.ia').value = ''; r.classList.remove('auto'); delete r.dataset.auto; });
+  let base = 0; const rest = [];
+  (p.items || []).forEach(([n, a]) => { const k = polKind(n, a); if (k === 'base') base += a; else rest.push([k, n, a]); });
+  const br = el('base_rebate'); if (br && !br.disabled) { br.value = base ? won(base) : ''; br.closest('label').classList.add('auto'); }
+  const bp = el('base_policy'); if (bp && !bp.disabled) { bp.value = polName(p); bp.closest('label').classList.add('auto'); }
+  const vd = el('vendor'); if (vd && !vd.disabled && !vd.value.trim()) { vd.value = p.v; vd.closest('label').classList.add('auto'); c._addonVendor = p.v; try { umHint(); } catch (e) { } }
+  else if (vd) c._addonVendor = vd.value.trim();
+  const html = [];
+  rest.forEach(([k, n, a]) => {
+    if (k === 'item') { html.push(sItemRow({ name: n, amount: a }, '', 'auto')); return; }
+    const kb = f.querySelector(`[data-kind-box="${k}"]`); if (!kb) return;
+    let r = [...kb.querySelectorAll('.irow')].find(x => !x.querySelector('.in').value.trim() && !toInt(x.querySelector('.ia').value));
+    if (!r) { kb.insertAdjacentHTML('beforeend', sKindRow(k, null, '')); r = kb.lastElementChild; }
+    r.querySelector('.in').value = k === n ? '' : n; r.querySelector('.ia').value = won(k === '차감' ? -Math.abs(a) : a); r.classList.add('auto'); r.dataset.auto = '1';
+  });
+  const def = box.querySelector('.irow[data-def]'); if (def) def.insertAdjacentHTML('beforebegin', html.join('')); else box.insertAdjacentHTML('beforeend', html.join(''));
+  ST.dirty = true; sRecalc();
+  if (!quiet) toast(`${polName(p)} (${p.jt}) 리베이트 ${won(p.t)}: 액면 ${won(base)}${rest.length ? ' + ' + rest.map(([k, n, a]) => n + ' ' + won(a)).join(', ') : ''}을 채웠습니다.`);
+  return base;
+}
+// 신규 개통 등록: 통신사·기종·가입 유형이 다 있으면 단가표에서 출고가·공시/선약·추가지원금·페이백을 채움 (직원이 적은 값은 그대로)
+let sPrT = null;
+function sPriceSuggest() { clearTimeout(sPrT); sPrT = setTimeout(sPriceSuggest2, 200); }
+async function sPriceSuggest2() {
+  const c = ST.cur, f = $('sForm'); if (!c || !(c._new || c.status === 'uploaded' || c.status === 'autofilled')) return;
+  const el = k => f.querySelector(`[data-f="${k}"]`), g = k => ((el(k) || {}).value || '').trim();
+  const carrier = g('carrier'), model = g('model'), jt = g('join_type'); if (!carrier || !model || !jt) return;
+  const sh = await priceLoad(); if (!sh || ST.cur !== c) return;
+  const r = priceFind(carrier, model, sh, jt), b = r && (r.by[jt] || (jt === '신규' ? r.by['번호이동'] : null)); if (!b) return;
+  const free = (e) => e && !e.disabled && (!toInt(e.value) && !e.value.trim() || e.closest('label').classList.contains('auto'));
+  const setv = (k, v, money) => { const e = el(k); if (!free(e) || v == null) return false; e.value = money ? (v ? won(v) : '') : v; e.closest('label').classList.add('auto'); return true; };
+  let n = 0;
+  if (setv('factory_price', r.price, true)) n++;
+  const con = el('contract'); if (con && !con.disabled && (!con.value || con.closest('label').classList.contains('auto'))) { const v = b.sel || b.common === 0 ? '선약24' : '공시'; if ([...con.options].some(o => o.value === v)) { con.value = v; con.closest('label').classList.add('auto'); n++; } }
+  if (setv('extra_support', b.store || 0, true)) n++;
+  if (b.net != null && b.net < 0 && setv('payback', -b.net, true)) n++;
+  let reb = '';
+  const PL = polList(), pk = PL[0] && (PL[0].c + '|' + PL[0].v + '|' + PL[0].jt + '|' + PL[0].m);
+  const bpE = el('base_policy'), bpFree = bpE && !bpE.disabled && (!bpE.value.trim() || bpE.closest('label').classList.contains('auto'));
+  if (PL.length) { if (bpFree && c._pol !== pk) { polApply(PL[0], true); n++; reb = ` · ${polName(PL[0])} 리베이트 ${won(PL[0].t)}`; } }
+  else if (b.rebate) { const rv = (b.rebate || 0) + (b.extra || 0); if (setv('base_rebate', rv, true)) { n++; reb = ' · 리베이트 ' + won(rv); }
+    const bp = el('base_policy'); if (bp && !bp.disabled && (!bp.value.trim() || bp.closest('label').classList.contains('auto'))) { bp.value = '판매단가표 ' + prWhen(sh).split(' ')[0]; bp.closest('label').classList.add('auto'); } }
+  if (!n) return;
+  ST.dirty = true; sRecalc();
+  toast(`판매단가표(${prWhen(sh)}) ${r.carrier} ${r.model} ${jt}: 출고가 ${won(r.price)} · ${b.sel ? '선택약정' : '공통 ' + won(b.common || 0)} · 추가지원금 ${won(b.store || 0)}${b.net < 0 ? ' · 페이백 ' + won(-b.net) : ''}${reb}을 채웠습니다.`);
 }
 // ---------- 과거 정산서 가져오기 (대표만): 엑셀 정산서에서 만들어 둔 파일을 달마다 넣는다 ----------
 const IMP = { data: null, busy: false, stop: false };
@@ -2439,15 +2780,16 @@ function renderHome(show) {
   const chips = [['inbox', '고객문의 안 읽음', unread]];
   if (show.todo) chips.push(['todo', '오늘 연락할 고객', contact]);
   if (show.todo && show.sum) chips.push(['todo', '페이백 입금요청', payreq]);
-  const tiles = [['inbox', '문의함', unread], ['consult', '고객상담', 0], ['new', '신규 개통 등록', 0], ['docs', '개통건 조회', 0], ['settle', '정산', 0], ['todo', '오늘의 할일', TD.count || 0], ['sum', '실적조회', 0]].filter(([k]) => show[k]);
+  const tiles = [['inbox', '문의함', unread], ['consult', '고객상담', 0], ['new', '신규 개통 등록', 0], ['docs', '개통건 조회', 0], ['settle', '정산서 보기', 0], ['todo', '오늘의 할일', TD.count || 0], ['sum', '실적조회', 0]].filter(([k]) => show[k]);
   $('homePane').innerHTML = `<div class="hmIn">
     <div class="hmBar"><span class="hmT">${HM_IC.todo}오늘의 할일</span>${chips.map(([k, t, n]) => `<button type="button" class="hmChip${n ? ' has' : ''}" data-go="${k}">${esc(t)} <b>${n}건</b></button>`).join('')}</div>
     <div class="hmGrid">${tiles.map(([k, t, n]) => `<button type="button" class="hmTile" data-go="${k}"><span class="hmIc">${HM_IC[k]}${n ? `<i>${n > 99 ? '99+' : n}</i>` : ''}</span><b>${esc(t)}</b></button>`).join('')}</div></div>`;
 }
 // ---------- 고객상담: 따로 쓰던 매장 상담 프로그램(consult.html)을 그대로 띄움. 가격 관리 값은 그 기기 브라우저에 저장됨 ----------
 const CO = { on: false };
-const CO_VER = '20261221-12'; // 상담 프로그램(consult.html)을 고칠 때마다 바꿈 — 예전 것이 남아 보이지 않게
+const CO_VER = '20261222-2'; // 상담 프로그램(consult.html)을 고칠 때마다 바꿈 — 예전 것이 남아 보이지 않게
 function enterConsult() {
+  { const prev = (PR.cur || {}).id; priceLoad().then(x => { if ((x || {}).id !== prev) { const fr = $('coFrame'); try { fr && fr.contentWindow && fr.contentWindow.wkPriceRefresh && fr.contentWindow.wkPriceRefresh(); } catch (e) { } } }); }
   if (CO.on) { navSync(); return; }
   if (ST.on) { if (!sDiscardOk()) return; leaveSettle(true); }
   leaveDocs(); leaveSummary(); leaveTodo();
@@ -2465,8 +2807,8 @@ function leaveConsult() {
   render();
 }
 // ---------- 왼쪽 메뉴: 눌러도 사라지지 않고, 지금 보고 있는 메뉴만 파랗게 표시 ----------
-const NAVS = [['home', '🏠', '홈', '홈'], ['inbox', '💬', '문의함', '문의함'], ['consult', '🎧', '고객상담', '상담'], ['new', '➕', '신규 개통 등록', '신규개통'], ['docs', '🔍', '개통건 조회', '개통조회'], ['settle', '🧾', '정산', '정산'], ['todo', '✅', '오늘의 할일', '할일'], ['sum', '📊', '실적조회', '실적']];
-function navNow() { return CO.on ? 'consult' : HM.on ? 'home' : TD.on ? 'todo' : SM.on ? 'sum' : DC.on ? 'docs' : ST.on ? ((ST.cur && ST.cur._new) || !$('sPick').classList.contains('hidden') ? 'new' : 'settle') : 'inbox'; }
+const NAVS = [['home', '🏠', '홈', '홈'], ['inbox', '💬', '문의함', '문의함'], ['consult', '🎧', '고객상담', '상담'], ['new', '➕', '신규 개통 등록', '신규개통'], ['docs', '🔍', '개통건 조회', '개통조회'], ['settle', '🧾', '정산서 보기', '정산서'], ['todo', '✅', '오늘의 할일', '할일'], ['sum', '📊', '실적조회', '실적']];
+function navNow() { return CO.on ? 'consult' : HM.on ? 'home' : TD.on ? 'todo' : SM.on ? 'sum' : DC.on ? 'docs' : ST.on ? (document.body.classList.contains('ssheet') ? 'settle' : 'new') : 'inbox'; }
 function navSync() {
   const staff = !$('docBtn').classList.contains('hidden');   // 대표·직원 (업무폰 앱 계정이 아님)
   const boss = !$('sumBtn').classList.contains('hidden');    // 대표·매장관리자
@@ -2492,10 +2834,10 @@ async function navGo2(k) {
   leaveConsult();
   if (k === 'inbox') { if (ST.on) { if (!sDiscardOk()) return; leaveSettle(true); } leaveDocs(); leaveSummary(); leaveTodo(); }
   else if (k === 'todo') { if (!TD.on) await enterTodo(); }
-  else if (k === 'settle') { if (!ST.on) await enterSettle(); else if (ST.cur && ST.cur._new) { if (!sDiscardOk()) return; sClose(); } }
+  else if (k === 'settle') { if (!ST.on) await enterSettle(); else if (!sDiscardOk()) return; if (ST.on) await openSheet(); }
   else if (k === 'docs') { if (!DC.on) await enterDocs(); }
   else if (k === 'sum') { if (!SM.on) await enterSummary(); }
-  else if (k === 'new') { if (!ST.on) await enterSettle(); else if (!sDiscardOk()) return; if (ST.on) $('sPick').classList.remove('hidden'); }
+  else if (k === 'new') { if (!ST.on) await enterSettle(); else if (!document.body.classList.contains('ssheet') && !sDiscardOk()) return; document.body.classList.remove('ssheet'); if (ST.on) $('sPick').classList.remove('hidden'); }
   navSync();
 }
 function initNav() {
@@ -2539,6 +2881,7 @@ function initSettle() {
   $('stores').addEventListener('click', (e) => { if (ST.on && e.target.closest('[data-store]')) { sClose(); document.body.classList.remove('ssheet'); loadSettleMe().then(loadSettle); } });
   $('sSheetBtn').addEventListener('click', openSheet);
   $('sSheetBack').addEventListener('click', () => document.body.classList.remove('ssheet'));
+  $('sShMonth').addEventListener('change', async (e) => { if (!e.target.value) return; ST.month = e.target.value; $('sMonth').value = ST.month; await loadSettle(); if (document.body.classList.contains('ssheet')) openSheet(); });
   $('sSheetCsv').addEventListener('click', sheetCsv);
   $('sSheetTools').addEventListener('click', (e) => {
     const kb = e.target.closest('[data-kind]');
@@ -2588,10 +2931,15 @@ function initSettle() {
   let qt = null;
   $('sQ').addEventListener('input', (e) => { ST.q = e.target.value; sBusy(); clearTimeout(qt); qt = setTimeout(loadSettle, 300); });
   $('sRows').addEventListener('click', (e) => { const b = e.target.closest('[data-case]'); if (b && sDiscardOk()) openCase(b.dataset.case); });
-  $('sForm').addEventListener('input', (e) => { ST.dirty = true; const ar = e.target.closest('.irow.auto'); if (ar) { ar.classList.remove('auto'); delete ar.dataset.auto; } if (e.target.closest('.num, .irow')) sRecalc(); });
+  $('sForm').addEventListener('input', (e) => { ST.dirty = true; if (e.target.matches && e.target.matches('[data-f="base_rebate"],[data-f="base_policy"],[data-f="carrier"],[data-f="factory_price"],[data-f="extra_support"],[data-f="payback"]')) { const l = e.target.closest('label.auto'); if (l) l.classList.remove('auto'); } const ar = e.target.closest('.irow.auto'); if (ar) { ar.classList.remove('auto'); delete ar.dataset.auto; } if (e.target.closest('.num, .irow')) sRecalc(); });
   $('sForm').addEventListener('change', (e) => {
     const el = e.target;
-    if (el.matches && el.matches('[data-f="vendor"]')) { sVendorAddons(el.value.trim()); umHint(); }
+    if (el.matches && el.matches('select[data-polpick]')) { const p = (el._L || [])[Number(el.value)]; if (el.value !== '' && p) { const vd = $('sForm').querySelector('[data-f="vendor"]'); if (vd && vd.closest('label').classList.contains('auto')) vd.value = ''; polApply(p); polList(); } return; }
+    if (el.matches && el.matches('[data-f="base_policy"]')) { const L = polList(), p = L.find(x => polName(x) === el.value.trim()); if (p) { polApply(p); polList(); } }
+    if (el.matches && el.matches('[data-f="contract"]')) sPriceSuggest();
+    if (el.matches && el.matches('[data-f="vendor"]')) { sVendorAddons(el.value.trim()); umHint(); umCarrier(); sBaseSuggest(); }
+    if (el.matches && el.matches('[data-f="model"],[data-f="join_type"],[data-f="plan"]')) sBaseSuggest();
+    if (el.matches && el.matches('[data-f="model"],[data-f="join_type"],[data-f="carrier"],[data-f="vendor"]')) sPriceSuggest();
     if (el.classList && el.classList.contains('num')) { let n = toInt(el.value); if (el.closest('[data-kind="차감"]')) n = -Math.abs(n); el.value = n ? won(n) : ''; if (el.closest('.irow')) sRecalc(); }
     if (el.matches && el.matches('[data-preset]')) { // D+94, M+3 … 을 고르면 개통일 기준으로 날짜를 채움
       const inp = el.parentElement.querySelector('input[type=date]'); if (!el.value) { inp.focus(); return; }

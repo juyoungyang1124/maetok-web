@@ -25,6 +25,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 #cp{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:flex;align-items:center;justify-content:center;padding:18px}#cp[hidden]{display:none}
 .cpg{display:grid;grid-template-columns:120px repeat(3,1fr);gap:0;font-size:14px}.cpg>div{padding:8px 8px;border-bottom:1px solid var(--line)}.cpg .h{font-weight:700;color:var(--mute)}.cpg .c{text-align:right}.cpg .sel select{width:100%;min-height:40px}.cpg .best{background:light-dark(#e8f7ef,#143322);font-weight:800}.cpg .sec{grid-column:1/-1;font-weight:800;background:light-dark(#f4f6fa,#22252b)}.cpg .ap button{width:100%;min-height:42px;border-radius:10px;border:0;background:#2563eb;color:#fff;font-weight:700;cursor:pointer}
 .cpnote{font-size:12.5px;color:var(--mute);margin-top:10px}
+.prc{margin-top:6px;border:1px solid #f3d36b;background:#fffbe8;border-radius:10px;padding:6px 8px;font-size:12px}
+.prc .prh{font-weight:800;margin-bottom:3px}.prc .prh small{font-weight:500;color:#777}
+.prc .prr{display:grid;grid-template-columns:52px 1fr;gap:2px 6px;color:#555;line-height:1.35}.prc .prr.on{color:#111;font-weight:700}.prc .prr b{min-width:52px}.prc .neg{color:#d12d4b}
 </style>
 </head>
 <body>
@@ -412,7 +415,7 @@ select,#consult input:not([type=range]){box-sizing:border-box;width:100%;min-hei
         <div class="li"><span>지원 방식</span><div><div class="seg fill" id="method"></div><div class="auto" id="methodAuto"></div></div></div>
         <div class="li"><span>출고가</span><b class="v" id="aPrice">0원</b></div>
         <div class="li"><span id="aGsL">공시지원금</span><div><b id="aGs" style="display:none"></b><div class="gsw"><input id="gsIn" inputmode="numeric" class="num"><span>원</span></div><div class="auto" id="gsAuto"></div></div></div>
-        <div class="li"><span>추가지원<small>매장 지원</small></span><div><div class="inrow"><button type="button" class="fullbtn" id="discFull">전액 지원</button><input id="disc" inputmode="numeric" class="num"></div><div class="auto" id="discAuto"></div></div></div>
+        <div class="li"><span>추가지원<small>매장 지원</small></span><div><div class="inrow"><button type="button" class="fullbtn" id="discFull">전액 지원</button><input id="disc" inputmode="numeric" class="num"></div><div class="auto" id="discAuto"></div><div id="prCard"></div></div></div>
         <div class="li"><span>할부카드<small>라이트할부카드 · 월 할인</small></span><div><select id="lcardSel" hidden></select><button type="button" class="cpick" data-kind="l" id="lcBtn">카드 고르기</button><div class="lcinfo" id="lcInfo"></div><input id="lcard" inputmode="numeric" placeholder="0" class="num" style="margin-top:6px"><div class="auto" style="color:var(--mute)">월 할인 × 할부 개월 합계를 할부원금에서 미리 빼요 (할부일 때만)</div></div></div>
         <input id="used" type="hidden" value="0">
         <div class="li"><span>기타 지원</span><input id="etc" inputmode="numeric" placeholder="0" class="num"></div>
@@ -1179,7 +1182,18 @@ function applyDefaults(){
   if(st.ins&&st.ins.i!=null){const L=INS[st.c]||[],x=L[st.ins.i];{const kind=y=>[y[0].split(' ')[0],/파손/.test(y[0])&&!/분실/.test(y[0]),/스위치/.test(y[0])].join('|');const f=x&&L.map((y,i)=>[y,i]).find(([y])=>insFits(y,m)&&kind(y)===kind(x));st.ins=f?{i:f[1],n:f[0][0],p:f[0][1]}:null}}
   const sp=m.sp&&(m.sp[st.t]||m.sp['기기변경']||m.sp['번호이동']);if(sp){spResetSel();if(!m.sp[st.t])st.t=m.sp['기기변경']?'기기변경':'번호이동';const s=m.sp[st.t];st.plan=s.plan;st.meth=s.meth;$('planAuto').textContent='우리 판매가 ('+SP_DATE+') 요금제';$('methodAuto').textContent='특가표 '+(s.meth==='선택약정'?'선택약정 25%':'공시지원금')+' 기준'}
 }
-function curDisc(){const m=db[st.c][st.m];return m?(m.d[st.meth]?.[st.t]||0):0}
+/* 매장톡 안에서 열렸으면 그날 판매단가표(매장 공통)에서 이 기종의 유통망지원금을 추가지원금으로 씀. 단가표에 없으면 가격 관리 값 */
+function wkPriceRow(){try{const P=window.parent;if(P&&P!==window&&P.WK_PRICE_FIND&&P.WK_PRICE){const m=db[st.c][st.m];return m?P.WK_PRICE_FIND(st.c,m.n,st.t):null}}catch(e){}return null}
+function prFor(meth,t){const r=wkPriceRow();if(!r)return null;const b=r.by[t]||(t==='신규'?r.by['번호이동']:null);if(!b)return null;
+ if(meth==='공시지원금'?b.sel:!(b.sel||b.common===0))return null;return b}
+function prWhenC(){try{const x=window.parent.WK_PRICE;const d=new Date(x.uploaded_at);if(isNaN(d))return '';return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}catch(e){return ''}}
+function renderPrCard(){const el=$('prCard');if(!el)return;const r=wkPriceRow();if(!r){el.innerHTML='';return}
+ const T=['번호이동','기기변경','신규'].filter(t=>r.by[t]);const n=v=>v==null?'-':won(v);
+ el.innerHTML=`<div class="prc"><div class="prh">오늘 판매단가 <small>${prWhenC()?esc(prWhenC())+' · ':''}${esc(r.carrier)} ${esc(r.model)} ${esc(r.cap||'')}${r.plan?' · '+esc(r.plan):''}</small></div>`+
+  T.map(t=>{const b=r.by[t];return `<div class="prr${t===st.t?' on':''}"><b>${t}</b><span>${b.sel?'선택약정':'공통 '+n(b.common)} · 유통망 ${n(b.store)} · <span class="${b.net<0?'neg':''}">실구매 ${n(b.net)}</span></span></div>`}).join('')+'</div>'}
+window.wkPriceRefresh=()=>{st.discEdited=false;render()};
+setTimeout(()=>{try{const P=window.parent;if(P!==window&&P.WK_PRICE_LOAD)P.WK_PRICE_LOAD().then(()=>{if(!st.discEdited)render()})}catch(e){}},0);
+function curDisc(){const m=db[st.c][st.m];if(!m)return 0;const p=prFor(st.meth,st.t);if(p)return p.store||0;return m.d[st.meth]?.[st.t]||0}
 
 function renderForm(){
   seg($('carrier'),C,st.c,v=>{const ch=v!==st.c;st.c=v;if(ch){st.lcSel='';st.lcard=0;st.lcPm=null;st.lcAf=null;$('lcard').value='';st.bcSel='';st.card=0;$('card').value='';st.adds=[];st.ins=null}if(ch||st.m>=db[v].length){st.m=0;st.col=0}applyDefaults();render()});
@@ -1200,13 +1214,15 @@ function renderForm(){
   if(!(BUNDLES[st.c]||[]).some(x=>x[0]===st.bundle))st.bundle='';
   {const op=x=>`<option value="${x[0]}" ${x[0]===st.bundle?'selected':''}>${esc(x[1])}</option>`,L=BUNDLES[st.c]||[];$('bundle').innerHTML=L.filter(x=>x[3]!=='old').map(op).join('')+(L.some(x=>x[3]==='old')?`<optgroup label="예전 결합 (기존 결합 고객만)">${L.filter(x=>x[3]==='old').map(op).join('')}</optgroup>`:'')}
   $('welfare').value=st.welfare||'';{const b=(BUNDLES[st.c]||[]).find(x=>x[0]===st.bundle),k=b&&b[4];$('bundleNote').textContent=k?(BUN_NOTE[k]||''):(st.c==='SK'?'휴대폰 할인만 넣었어요 (인터넷·TV 할인은 유선 상담에서)':'선택약정 25%와 중복 할인 돼요');$('bunManW').hidden=!(b&&b[2]==='man');$('bunMan').value=st.bunMan||'';const kt=b&&(b[2]==='ktt'||b[2]==='ktts');$('bunTotW').hidden=!kt;$('bunTot').value=st.bunTot||'';$('bunSplitW').hidden=!(b&&(kt||(b[5]&&b[5]>1)));$('bunSplit').value=st.bunSplit==='one'?'one':'eq';$('bunSplit').options[1].textContent=kt?'월정액 비율로 나눠 받기':'회선 수로 똑같이 나눠 받기'}
-  if(!st.discEdited){st.disc=curDisc();$('disc').value=st.disc.toLocaleString('ko-KR');$('discAuto').textContent='가격 관리 표에서 자동으로 들어왔어요'}
+  if(!st.discEdited){st.disc=curDisc();$('disc').value=st.disc.toLocaleString('ko-KR');$('discAuto').textContent=prFor(st.meth,st.t)?'오늘 판매단가표'+(prWhenC()?'('+prWhenC()+')':'')+' 유통망지원금이에요':'가격 관리 표에서 자동으로 들어왔어요';
+   {const p=prFor(st.meth,st.t);if(!st.pb||st.pbAuto){const v=p&&p.net<0?-p.net:0;if(v||st.pbAuto){st.pb=v;st.pbAuto=!!v;$('pb').value=v?v.toLocaleString('ko-KR'):''}}}}
   else $('discAuto').textContent='직접 고친 값이에요';
+  renderPrCard();
 }
 function calcFor(meth){
   const m=db[st.c][st.m]; const plan=plansFor(st.c).find(p=>p.k===st.plan)||plansFor(st.c)[0];
   const gs=meth==='공시지원금'?((meth===st.meth&&st.gsOv!=null)?st.gsOv:gsOf(st.c,m,st.plan,st.t)):0;
-  const disc=meth===st.meth?(st.disc||0):(m.d[meth]?.[st.t]||0);
+  const disc=meth===st.meth?(st.disc||0):((prFor(meth,st.t)||{}).store??(m.d[meth]?.[st.t]||0));
   const pay=0;const used=0,etc=st.etc||0;
   const spx=meth===st.meth?spExtra():{sum:0,list:[]};
   const principal=m.p-gs-disc-used-etc+spx.sum;
@@ -1552,7 +1568,7 @@ $('pm').oninput=renderPen;
 $('usim').onchange=e=>{st.usim=e.target.value;renderResult()};
 $('bundle').onchange=e=>{st.bundle=e.target.value;render()};$('bunMan').oninput=e=>{st.bunMan=e.target.value;renderResult()};$('bunTot').oninput=e=>{st.bunTot=e.target.value;renderResult()};$('bunSplit').onchange=e=>{st.bunSplit=e.target.value;renderResult()};
 $('welfare').onchange=e=>{st.welfare=e.target.value;renderResult()};
-['used','etc','promo','pb','lcard'].forEach(k=>{$(k).oninput=e=>{st[k]=+e.target.value.replace(/[^0-9]/g,'');if(k==='lcard'){st.lcPm=null;st.lcAf=null}renderResult()}});
+['used','etc','promo','pb','lcard'].forEach(k=>{$(k).oninput=e=>{st[k]=+e.target.value.replace(/[^0-9]/g,'');if(k==='pb')st.pbAuto=false;if(k==='lcard'){st.lcPm=null;st.lcAf=null}renderResult()}});
 $('card').oninput=e=>{st.card=+e.target.value.replace(/[^0-9]/g,'');renderResult()};
 $('odate').onchange=e=>{st.odate=e.target.value;renderResult()};
 $('quote').onclick=()=>{const r=calc();const c=(r.m.colors||[])[st.col];const im=c?mainOf(r.m,c):'';
