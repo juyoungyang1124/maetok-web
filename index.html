@@ -354,6 +354,23 @@ body.ssheet #sSheet{display:flex}
 #vdDlg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px}
 #vdDlg .cbox{background:#fff;border-radius:14px;width:100%;max-width:820px;max-height:92vh;overflow:auto;padding:18px 18px 16px}
 #vdDlg.hidden{display:none}
+#umDlg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px}
+#umDlg.hidden{display:none}
+#umDlg .cbox{background:#fff;border-radius:14px;width:100%;max-width:1180px;max-height:92vh;overflow:auto;padding:18px 18px 16px}
+.umt{width:100%;border-collapse:collapse;font-size:13px}
+.umt th{position:sticky;top:-18px;background:#f6f6f6;text-align:left;font-weight:700;padding:6px;border-bottom:1px solid #ddd;white-space:nowrap}
+.umt td{padding:5px 6px;border-bottom:1px solid #eee;vertical-align:top}
+.umt td.nm{font-weight:800;white-space:nowrap}
+.umt small{color:#888;font-weight:500}
+.umt select,.umt input{font-size:12.5px;padding:3px 4px;min-height:0;border:1px solid #ddd;border-radius:6px;max-width:100%}
+.umt tr.off td{opacity:.45}
+.umc{display:inline-block;padding:1px 7px;margin:1px 2px 1px 0;border-radius:999px;background:#eef6e8;color:#2e5d1a;font-size:12px;white-space:nowrap}
+.umc.q{background:#fff;border:1px dashed #bbb;color:#888}
+.umc.law{background:#fbeedd;color:#8a4b08}.umc.two{background:#e6f0fb;color:#1d4f86}
+.umtab{display:flex;gap:6px;margin:6px 0 10px;flex-wrap:wrap}
+.umtab button{border:1px solid #ddd;background:#fff;border-radius:999px;padding:5px 12px;font-weight:700;cursor:pointer}
+.umtab button.on{background:#111;color:#fff;border-color:#111}
+.vhint{display:block;font-size:12px;color:#1d4f86;font-weight:600;margin-top:3px}
 #vdDlg .vdk{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 #vdDlg .vdk input,#vdDlg .vdr input{border:1px solid #C9CDD3;border-radius:10px;padding:8px 10px;font-size:15px}
 #vdDlg .vdh,#vdDlg .vdr{display:grid;grid-template-columns:1.3fr 1fr 1fr 1.6fr 40px;gap:6px;margin-bottom:6px}
@@ -532,6 +549,7 @@ body.ssheet #sSheet{display:flex}
           <input id="sQ" type="search" placeholder="이름, 전화번호, 기종, 거래처, 판매자 찾기" aria-label="정산 건 찾기">
           <button class="ghost" id="sSheetBtn" type="button">정산서 보기</button>
           <button class="ghost hidden" id="sVdBtn" type="button">거래처 기본 부가</button>
+          <button class="ghost hidden" id="sUmBtn" type="button">거래처·매장 기준표</button>
           <button class="ghost hidden" id="sImpBtn" type="button">과거 정산서 가져오기</button>
         </div>
         <div id="sSum"></div>
@@ -602,6 +620,7 @@ body.ssheet #sSheet{display:flex}
   </div>
 </div></div>
 <div id="vdDlg" class="hidden" role="dialog" aria-label="거래처 기본 부가서비스"><div class="cbox" id="vdBox"></div></div>
+<div id="umDlg" class="hidden" role="dialog" aria-label="거래처·매장 기준표"><div class="cbox" id="umBox"></div></div>
 <div id="sumCost" class="hidden" role="dialog" aria-label="달마다 적는 비용"><div class="cbox" id="sumCostBox"></div></div>
 <div id="toast" role="status"></div>
 
@@ -1062,11 +1081,13 @@ async function loadSettleMe() {
   ST.members = mem || [];
   { const b = $('sImpBtn'); if (b) b.classList.toggle('hidden', !ST.realOwner); }
   { const b = $('sVdBtn'); if (b) b.classList.toggle('hidden', !ST.owner); }
+  { const b = $('sUmBtn'); if (b) b.classList.toggle('hidden', !ST.owner); }
   ST.myName = (mine.find(m => m.display_name) || {}).display_name || '';
   window.WK_INFO = { name: ST.myName, store: ((S.stores || []).find(x => x.id === S.store) || {}).name || '' }; // 고객상담 구매 안내서에 상담사·매장 이름
   const { data: v } = await sb.from('settle_vendors').select('name,sort,active').order('sort');
   ST.vendors = (v || []).filter(x => x.active).map(x => x.name);
-  $('dlVendors').innerHTML = ST.vendors.map(n => `<option value="${esc(n)}">`).join('');
+  await umLoad();
+  umFillList();
   // 새 칸(생년월일·유입경로·출고가·요금제 변경일 등)이 서버에 만들어져 있는지. 없으면 예전 칸만 씀
   try { const t = await sb.from('settle_cases_v').select('plan_change_date').limit(1); ST.v2 = !t.error; } catch (e) { ST.v2 = false; }
   ST.v3 = false; // 요금제 변경 2차 칸(012번 SQL)
@@ -1472,6 +1493,7 @@ function renderSettleForm() {
   h += '</div>';
   if (!edit) h += `<div class="snote">${c.status === 'confirmed' && c.created_by === ST.me ? '관리자가 확인한 건이라 더 고칠 수 없습니다.' : '다른 직원이 쓴 건이라 볼 수만 있습니다.'}</div>`;
   $('sForm').innerHTML = h;
+  try { umHint(); } catch (e) { }
   const ta = $('sForm').querySelector('textarea[data-f="memo"]'); if (ta) ta.rows = 4;
   $('sForm').scrollTop = 0;
   sRecalc();
@@ -2153,6 +2175,97 @@ function vdBind() {
   });
   $('vdDlg').addEventListener('change', (e) => { if (e.target.classList.contains('num')) { let n = toInt(e.target.value); if (e.target.classList.contains('vm')) n = -Math.abs(n); e.target.value = n ? won(n) : ''; } });
   $('sVdBtn').addEventListener('click', vdOpen);
+  umBind();
+}
+// ---------- 거래처·매장 기준표 (019번 SQL). 보기는 대표·매니저, 고치기는 대표만 ----------
+// 개통건의 거래처 칸(예: '텔나라 무선')을 기준 거래처(예: '텔나라')에 맞추고, 계산서 시점·명의·정산 주체를 알려 줌
+const UM = { v: [], s: [], vs: [], ok: false, tab: 'v', car: '', edit: false };
+const UM_OPT = { carrier: ['SK','KT','LG'], grp: ['직거래','도도매','온라인','양방향','기타'], owner_type: ['매장','법인'], invoice: ['당월','익월','섞임','미정'],
+  policy_basis: ['','접수','개통'], settled_by: ['UNIC','매장 자체','유레카'], eureka: ['','관리 중','옮길 곳','온라인 대리점'], sgrp: ['내 매장','세종','소매 법인','하부 판매점','임시'] };
+async function umLoad() {
+  try {
+    const [a, b, c] = await Promise.all([sb.from('unic_vendors').select('*').order('sort'), sb.from('unic_shops').select('*').order('sort'), sb.from('unic_vendor_shops').select('*')]);
+    UM.ok = !a.error && !b.error && !c.error; if (!UM.ok) return;
+    UM.v = a.data || []; UM.s = b.data || []; UM.vs = c.data || [];
+  } catch (e) { UM.ok = false; }
+}
+function umOf(name) { // 거래처 칸 글자 → 기준 거래처
+  const t = String(name || '').replace(/\s/g, ''); if (!t || !UM.ok) return null;
+  let best = null, bl = 0;
+  for (const v of UM.v) for (const k of [v.name, ...(v.aliases || [])]) {
+    const kk = k.replace(/\s/g, ''); if (!kk) continue;
+    if (t === kk) return v;
+    if ((t.startsWith(kk) || t.includes(kk)) && kk.length > bl) { best = v; bl = kk.length; }
+  }
+  return best;
+}
+function umShopOfStore() { return (UM.s.find(x => x.store_id === S.store) || {}).name || ''; }
+function umInfo(v) { return [v.carrier, v.grp, v.owner_type + ' 명의', '계산서 ' + (v.invoice === '섞임' && v.invoice_note ? v.invoice_note : v.invoice), v.settled_by === 'UNIC' ? '' : v.settled_by + ' 정산'].filter(Boolean).join(' · '); }
+function umFillList() { // 신규 개통 등록 거래처 목록: 이 매장이 쓰는 기준 거래처를 앞에, 나머지는 예전 목록
+  const shop = umShopOfStore(), mine = new Set(UM.vs.filter(x => x.shop === shop).map(x => x.vendor));
+  const first = UM.ok ? UM.v.filter(v => v.active && (!shop || mine.has(v.name))) : [];
+  const seen = new Set(first.map(v => v.name));
+  $('dlVendors').innerHTML = first.map(v => `<option value="${esc(v.name)}" label="${esc(umInfo(v))}">`).join('') +
+    ST.vendors.filter(n => !seen.has(n)).map(n => { const v = umOf(n); return `<option value="${esc(n)}"${v ? ` label="${esc(umInfo(v))}"` : ''}>`; }).join('');
+}
+function umHint() {
+  const el = document.querySelector('#sForm [data-f="vendor"]'); if (!el) return;
+  const lab = el.closest('label'); let h = lab.querySelector('.vhint');
+  const v = umOf(el.value); if (!v) { if (h) h.remove(); return; }
+  if (!h) { h = document.createElement('small'); h.className = 'vhint'; lab.appendChild(h); }
+  h.textContent = umInfo(v);
+}
+function umSel(key, val, opts) { return `<select data-um="${key}">${opts.map(o => `<option value="${esc(o)}"${String(val || '') === o ? ' selected' : ''}>${esc(o || '—')}</option>`).join('')}</select>`; }
+function umShops(vname) {
+  return UM.vs.filter(x => x.vendor === vname).sort((a, b) => ((UM.s.find(s => s.name === a.shop) || {}).sort || 0) - ((UM.s.find(s => s.name === b.shop) || {}).sort || 0))
+    .map(x => `<span class="umc${x.confirmed ? '' : ' q'}">${esc(x.shop)}</span>`).join('');
+}
+function umRender() {
+  const edit = UM.edit && ST.realOwner;
+  const head = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">거래처·매장 기준표</h3>
+    <span class="snote" style="margin:0">2026-12-21 관계도 기준 · 점선 = 확인 전</span><span style="flex:1"></span>
+    ${ST.realOwner ? `<button type="button" class="ghost" id="umEdit">${edit ? '고치기 그만' : '고치기'}</button>` : ''}<button type="button" class="ghost" id="umClose">닫기</button></div>
+    <div class="umtab">${[['v', '거래처'], ['s', '매장']].map(([k, t]) => `<button type="button" data-um-tab="${k}" class="${UM.tab === k ? 'on' : ''}">${t}</button>`).join('')}
+    ${UM.tab === 'v' ? ['', 'SK', 'KT', 'LG'].map(c => `<button type="button" data-um-car="${c}" class="${UM.car === c ? 'on' : ''}">${c || '전체'}</button>`).join('') : ''}</div>`;
+  if (!UM.ok) { $('umBox').innerHTML = head + '<div class="snote">기준표가 아직 없습니다. 019번 SQL을 먼저 실행해 주세요.</div>'; return; }
+  let body;
+  if (UM.tab === 'v') {
+    const L = UM.v.filter(v => !UM.car || v.carrier === UM.car);
+    body = `<table class="umt"><thead><tr><th>거래처</th><th>통신사</th><th>묶음</th><th>명의</th><th>계산서</th><th>정책 기준</th><th>정산</th><th>유레카</th><th>쓰는 매장</th><th>메모</th></tr></thead><tbody>` +
+      L.map(v => `<tr data-um-v="${esc(v.name)}" class="${v.active ? '' : 'off'}"><td class="nm">${esc(v.name)}${(v.aliases || []).length ? `<br><small>${esc(v.aliases.join(', '))}</small>` : ''}</td>` + (edit ?
+        `<td>${umSel('carrier', v.carrier, UM_OPT.carrier)}</td><td>${umSel('grp', v.grp, UM_OPT.grp)}</td><td>${umSel('owner_type', v.owner_type, UM_OPT.owner_type)}</td><td>${umSel('invoice', v.invoice, UM_OPT.invoice)}<input data-um="invoice_note" placeholder="섞임 설명" value="${esc(v.invoice_note || '')}" style="width:110px;margin-top:2px"></td><td>${umSel('policy_basis', v.policy_basis, UM_OPT.policy_basis)}</td><td>${umSel('settled_by', v.settled_by, UM_OPT.settled_by)}</td><td>${umSel('eureka', v.eureka, UM_OPT.eureka)}</td><td>${umShops(v.name)}</td><td><input data-um="note" value="${esc(v.note || '')}" style="width:220px"><label style="display:block;font-size:12px"><input type="checkbox" data-um="active"${v.active ? ' checked' : ''}> 거래 중</label></td>` :
+        `<td>${esc(v.carrier)}</td><td><span class="umc${v.grp === '양방향' ? ' two' : v.owner_type === '법인' ? ' law' : ''}">${esc(v.grp)}</span></td><td>${esc(v.owner_type)}</td><td><b>${esc(v.invoice)}</b>${v.invoice_note ? `<br><small>${esc(v.invoice_note)}</small>` : ''}</td><td>${esc(v.policy_basis || '—')}</td><td>${esc(v.settled_by)}</td><td>${esc(v.eureka || '')}</td><td>${umShops(v.name)}</td><td><small>${esc(v.note || '')}</small></td>`) + '</tr>').join('') + '</tbody></table>';
+  } else {
+    body = `<table class="umt"><thead><tr><th>매장</th><th>묶음</th><th>명의자</th><th>쓰는 거래처</th><th>메모</th></tr></thead><tbody>` +
+      UM.s.map(s => `<tr data-um-s="${esc(s.name)}"><td class="nm">${esc(s.name)}${s.store_id ? ' <small>(매장톡)</small>' : ''}</td><td>${edit ? umSel('grp', s.grp, UM_OPT.sgrp) : esc(s.grp)}</td><td>${edit ? `<input data-um="holder" value="${esc(s.holder || '')}" style="width:110px">` : esc(s.holder || '')}</td>
+        <td>${UM.vs.filter(x => x.shop === s.name).map(x => `<span class="umc${x.confirmed ? '' : ' q'}">${esc(x.vendor)}</span>`).join('')}</td><td>${edit ? `<input data-um="note" value="${esc(s.note || '')}" style="width:260px">` : `<small>${esc(s.note || '')}</small>`}</td></tr>`).join('') + '</tbody></table>';
+  }
+  $('umBox').innerHTML = head + body + (edit ? '<div style="display:flex;justify-content:flex-end;margin-top:10px"><button type="button" class="primary" id="umSave">고친 줄 저장</button></div>' : '');
+}
+async function umSave() {
+  const rows = [...document.querySelectorAll(UM.tab === 'v' ? '#umBox tr[data-um-v]' : '#umBox tr[data-um-s]')];
+  let n = 0, bad = 0;
+  for (const tr of rows) {
+    const key = UM.tab === 'v' ? tr.dataset.umV : tr.dataset.umS, cur = (UM.tab === 'v' ? UM.v : UM.s).find(x => x.name === key); if (!cur) continue;
+    const ch = {};
+    tr.querySelectorAll('[data-um]').forEach(el => { const k = el.dataset.um; let val = el.type === 'checkbox' ? el.checked : el.value.trim(); if (val === '' && k !== 'note') val = null; if (k === 'note' && val === '') val = null; if ((cur[k] ?? null) !== val) ch[k] = val; });
+    if (!Object.keys(ch).length) continue;
+    if (UM.tab === 'v') ch.updated_at = new Date().toISOString();
+    const { error } = await sb.from(UM.tab === 'v' ? 'unic_vendors' : 'unic_shops').update(ch).eq('name', key);
+    if (error) bad++; else { Object.assign(cur, ch); n++; }
+  }
+  toast(bad ? `저장하지 못한 줄이 ${bad}개 있습니다. 대표만 고칠 수 있습니다.` : n ? `${n}줄 저장했습니다.` : '바뀐 줄이 없습니다.');
+  umFillList(); umRender();
+}
+function umBind() {
+  $('sUmBtn').addEventListener('click', async () => { await umLoad(); UM.edit = false; $('umDlg').classList.remove('hidden'); umRender(); });
+  $('umDlg').addEventListener('click', (e) => {
+    if (e.target.closest('#umClose') || e.target === $('umDlg')) { $('umDlg').classList.add('hidden'); return; }
+    const t = e.target.closest('[data-um-tab]'); if (t) { UM.tab = t.dataset.umTab; umRender(); return; }
+    const c = e.target.closest('[data-um-car]'); if (c) { UM.car = c.dataset.umCar; umRender(); return; }
+    if (e.target.closest('#umEdit')) { UM.edit = !UM.edit; umRender(); return; }
+    if (e.target.closest('#umSave')) umSave();
+  });
 }
 // ---------- 과거 정산서 가져오기 (대표만): 엑셀 정산서에서 만들어 둔 파일을 달마다 넣는다 ----------
 const IMP = { data: null, busy: false, stop: false };
@@ -2333,7 +2446,7 @@ function renderHome(show) {
 }
 // ---------- 고객상담: 따로 쓰던 매장 상담 프로그램(consult.html)을 그대로 띄움. 가격 관리 값은 그 기기 브라우저에 저장됨 ----------
 const CO = { on: false };
-const CO_VER = '20261221-11'; // 상담 프로그램(consult.html)을 고칠 때마다 바꿈 — 예전 것이 남아 보이지 않게
+const CO_VER = '20261221-12'; // 상담 프로그램(consult.html)을 고칠 때마다 바꿈 — 예전 것이 남아 보이지 않게
 function enterConsult() {
   if (CO.on) { navSync(); return; }
   if (ST.on) { if (!sDiscardOk()) return; leaveSettle(true); }
@@ -2478,7 +2591,7 @@ function initSettle() {
   $('sForm').addEventListener('input', (e) => { ST.dirty = true; const ar = e.target.closest('.irow.auto'); if (ar) { ar.classList.remove('auto'); delete ar.dataset.auto; } if (e.target.closest('.num, .irow')) sRecalc(); });
   $('sForm').addEventListener('change', (e) => {
     const el = e.target;
-    if (el.matches && el.matches('[data-f="vendor"]')) sVendorAddons(el.value.trim());
+    if (el.matches && el.matches('[data-f="vendor"]')) { sVendorAddons(el.value.trim()); umHint(); }
     if (el.classList && el.classList.contains('num')) { let n = toInt(el.value); if (el.closest('[data-kind="차감"]')) n = -Math.abs(n); el.value = n ? won(n) : ''; if (el.closest('.irow')) sRecalc(); }
     if (el.matches && el.matches('[data-preset]')) { // D+94, M+3 … 을 고르면 개통일 기준으로 날짜를 채움
       const inp = el.parentElement.querySelector('input[type=date]'); if (!el.value) { inp.focus(); return; }
