@@ -2464,6 +2464,7 @@ function priceFind(carrier, model, sheet, jt) {
   let best = null, bs = -1;
   for (const r of sheet.rows || []) {
     if (c && r.carrier !== c) continue;
+    // S26 시리즈는 이제 전부 NEW (출고가 오른 모델) — 단가표 줄도 NEW 기준이라 그대로 씀
     if (jt && !r.by[jt] && !(jt === '신규' && r.by['번호이동'])) continue;
     const v = prVars(prNorm(r.model)); if (!v.base || v.set !== f.set) continue;
     const fb = f.base.replace(/[^0-9a-z가-힣]/g, ''), rb = v.base.replace(/[^0-9a-z가-힣]/g, '');
@@ -2528,7 +2529,7 @@ function prBind() {
   $('prDlg').addEventListener('change', (e) => { if (e.target.id === 'prFile') prPick(e.target.files[0]); });
 }
 // 업체별 정책: 기종·가입 유형에 맞는 업체 정책들 (리베 큰 순). 단가표가 고른 업체(def)가 맨 앞
-function polNorm(t) { return String(t || '').toLowerCase().replace(/\s|-/g, '').replace(/\(.*?\)/g, '').replace(/갤럭시|galaxy|u\+|new|np$/g, '').replace(/iphone|아이폰/g, '').replace(/(32|64|128|256|512|1t)(gb|g|tb)?$/, ''); }
+function polNorm(t) { return String(t || '').toLowerCase().replace(/\s|-/g, '').replace(/\(.*?\)/g, '').replace(/갤럭시|galaxy|u\+|new|np$/g, '').replace(/iphone|아이폰/g, '').replace(/울(?!트라)/g, '울트라').replace(/(32|64|128|256|512|1t)(gb|g|tb)?$/, ''); }
 function polFor(carrier, model, jt, contract, sheet) {
   sheet = sheet || PR.cur; const P = sheet && sheet.policies; if (!P || !P.length || !model || !jt) return [];
   const c = String(carrier || '').toUpperCase().replace('SKT', 'SK').replace('LGU+', 'LG').replace('U+', 'LG');
@@ -2594,10 +2595,14 @@ async function sPriceSuggest2() {
   const free = (e) => e && !e.disabled && (!toInt(e.value) && !e.value.trim() || e.closest('label').classList.contains('auto'));
   const setv = (k, v, money) => { const e = el(k); if (!free(e) || v == null) return false; e.value = money ? (v ? won(v) : '') : v; e.closest('label').classList.add('auto'); return true; };
   let n = 0;
-  if (setv('factory_price', r.price, true)) n++;
+  // NEW 모델: 단가표 출고가 칸은 예전 가격일 수 있어, 상담 화면 단말 목록의 출고가·공시로 계산하고 실구매가만 단가표대로 맞춤
+  const isNew = /new/i.test(model) && !/new/i.test(r.model);
+  let fp = r.price, store = b.store || 0;
+  if (isNew) { const d = await coDevInfo(carrier, model, jt); if (ST.cur !== c) return; if (d && d.p) { fp = d.p; if (b.net != null) { const aj = d.p - (b.sel ? 0 : d.gs || 0); store = Math.max(0, Math.min(aj - b.net, aj)); } } else fp = null; }
+  if (fp && setv('factory_price', fp, true)) n++;
   const con = el('contract'); if (con && !con.disabled && (!con.value || con.closest('label').classList.contains('auto'))) { const v = b.sel || b.common === 0 ? '선약24' : '공시'; if ([...con.options].some(o => o.value === v)) { con.value = v; con.closest('label').classList.add('auto'); n++; } }
-  if (setv('extra_support', b.store || 0, true)) n++;
-  if (b.net != null && b.net < 0 && setv('payback', -b.net, true)) n++;
+  if (setv('extra_support', store, true)) n++;
+  if (b.net != null && b.net < 0) { if (setv('payback', -b.net, true)) n++; } else { const pe = el('payback'); if (pe && pe.closest('label').classList.contains('auto')) { pe.value = ''; pe.closest('label').classList.remove('auto'); } }
   let reb = '';
   const PL = polList(), pk = PL[0] && (PL[0].c + '|' + PL[0].v + '|' + PL[0].jt + '|' + PL[0].m);
   const bpE = el('base_policy'), bpFree = bpE && !bpE.disabled && (!bpE.value.trim() || bpE.closest('label').classList.contains('auto'));
@@ -2606,7 +2611,7 @@ async function sPriceSuggest2() {
     const bp = el('base_policy'); if (bp && !bp.disabled && (!bp.value.trim() || bp.closest('label').classList.contains('auto'))) { bp.value = '판매단가표 ' + prWhen(sh).split(' ')[0]; bp.closest('label').classList.add('auto'); } }
   if (!n) return;
   ST.dirty = true; sRecalc();
-  toast(`판매단가표(${prWhen(sh)}) ${r.carrier} ${r.model} ${jt}: 출고가 ${won(r.price)} · ${b.sel ? '선택약정' : '공통 ' + won(b.common || 0)} · 추가지원금 ${won(b.store || 0)}${b.net < 0 ? ' · 페이백 ' + won(-b.net) : ''}${reb}을 채웠습니다.`);
+  toast(`판매단가표(${prWhen(sh)}) ${r.carrier} ${r.model} ${jt}: 출고가 ${fp ? won(fp) : '-'} · ${b.sel ? '선택약정' : '공통 ' + won(b.common || 0)} · 추가지원금 ${won(store)}${b.net < 0 ? ' · 페이백 ' + won(-b.net) : ''}${reb}을 채웠습니다.`);
 }
 // ---------- 과거 정산서 가져오기 (대표만): 엑셀 정산서에서 만들어 둔 파일을 달마다 넣는다 ----------
 const IMP = { data: null, busy: false, stop: false };
@@ -2787,7 +2792,7 @@ function renderHome(show) {
 }
 // ---------- 고객상담: 따로 쓰던 매장 상담 프로그램(consult.html)을 그대로 띄움. 가격 관리 값은 그 기기 브라우저에 저장됨 ----------
 const CO = { on: false };
-const CO_VER = '20261222-2'; // 상담 프로그램(consult.html)을 고칠 때마다 바꿈 — 예전 것이 남아 보이지 않게
+const CO_VER = '20261222-4'; // 상담 프로그램(consult.html)을 고칠 때마다 바꿈 — 예전 것이 남아 보이지 않게
 function enterConsult() {
   { const prev = (PR.cur || {}).id; priceLoad().then(x => { if ((x || {}).id !== prev) { const fr = $('coFrame'); try { fr && fr.contentWindow && fr.contentWindow.wkPriceRefresh && fr.contentWindow.wkPriceRefresh(); } catch (e) { } } }); }
   if (CO.on) { navSync(); return; }
@@ -2797,8 +2802,15 @@ function enterConsult() {
   CO.on = true;
   ['channels', 'listPane', 'chatPane', 'cafePane'].forEach(id => $(id).classList.add('hidden'));
   $('consultPane').classList.remove('hidden');
-  if (!$('coFrame')) $('consultPane').innerHTML = '<iframe id="coFrame" src="consult.html?v=' + CO_VER + '" title="매장 상담"></iframe>'; // 한 번 열면 메뉴를 옮겨도 상담 중이던 내용이 남음
+  coEnsure(); // 한 번 열면 메뉴를 옮겨도 상담 중이던 내용이 남음
   navSync();
+}
+function coEnsure() { if (!$('coFrame')) $('consultPane').innerHTML = '<iframe id="coFrame" src="consult.html?v=' + CO_VER + '" title="매장 상담"></iframe>'; return $('coFrame'); }
+// NEW 모델(출고가가 오른 S26 시리즈) 출고가·공시는 고객상담 화면의 단말 목록에서 가져옴 (화면을 열지 않았으면 뒤에서 불러 둠)
+async function coDevInfo(c, name, jt) {
+  const fr = coEnsure();
+  for (let i = 0; i < 40; i++) { try { const f = fr.contentWindow && fr.contentWindow.wkDevInfo; if (f) return f(c, name, jt); } catch (e) { return null; } await new Promise(r => setTimeout(r, 150)); }
+  return null;
 }
 function leaveConsult() {
   if (!CO.on) return;

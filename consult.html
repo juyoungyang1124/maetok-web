@@ -1185,13 +1185,18 @@ function applyDefaults(){
 /* 매장톡 안에서 열렸으면 그날 판매단가표(매장 공통)에서 이 기종의 유통망지원금을 추가지원금으로 씀. 단가표에 없으면 가격 관리 값 */
 function wkPriceRow(){try{const P=window.parent;if(P&&P!==window&&P.WK_PRICE_FIND&&P.WK_PRICE){const m=db[st.c][st.m];return m?P.WK_PRICE_FIND(st.c,m.n,st.t):null}}catch(e){}return null}
 function prFor(meth,t){const r=wkPriceRow();if(!r)return null;const b=r.by[t]||(t==='신규'?r.by['번호이동']:null);if(!b)return null;
- if(meth==='공시지원금'?b.sel:!(b.sel||b.common===0))return null;return b}
+ if(meth==='공시지원금'?b.sel:!(b.sel||b.common===0))return null;
+ /* 실구매가는 단가표 그대로, 추가지원(유통망)은 이 화면의 출고가·공시로 다시 계산 (단가표와 같은 식: MIN(출고가−공시−실구매, 출고가−공시)). NEW 모델처럼 출고가·공시가 단가표와 달라도 실구매가 같게 */
+ if(b.net!=null){const m=db[st.c][st.m];if(m){const gs=meth==='공시지원금'?gsOf(st.c,m,st.plan,t):0,aj=m.p-gs;return {...b,store:Math.max(0,Math.min(aj-b.net,aj))}}}return b}
 function prWhenC(){try{const x=window.parent.WK_PRICE;const d=new Date(x.uploaded_at);if(isNaN(d))return '';return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}catch(e){return ''}}
 function renderPrCard(){const el=$('prCard');if(!el)return;const r=wkPriceRow();if(!r){el.innerHTML='';return}
  const T=['번호이동','기기변경','신규'].filter(t=>r.by[t]);const n=v=>v==null?'-':won(v);
  el.innerHTML=`<div class="prc"><div class="prh">오늘 판매단가 <small>${prWhenC()?esc(prWhenC())+' · ':''}${esc(r.carrier)} ${esc(r.model)} ${esc(r.cap||'')}${r.plan?' · '+esc(r.plan):''}</small></div>`+
   T.map(t=>{const b=r.by[t];return `<div class="prr${t===st.t?' on':''}"><b>${t}</b><span>${b.sel?'선택약정':'공통 '+n(b.common)} · 유통망 ${n(b.store)} · <span class="${b.net<0?'neg':''}">실구매 ${n(b.net)}</span></span></div>`}).join('')+'</div>'}
 window.wkPriceRefresh=()=>{st.discEdited=false;render()};
+/* 신규 개통 등록(부모 화면)에서 NEW 모델 출고가·공시를 물어볼 때: 이 화면의 단말 목록 기준 */
+window.wkDevInfo=(c,name,t)=>{try{c=String(c||'').toUpperCase().replace('SKT','SK').replace('LGU+','LG');const L=db[c];if(!L)return null;const k=x=>String(x||'').toLowerCase().replace(/\s/g,'');
+ const m=L.find(x=>x.n===name)||L.find(x=>k(x.n)===k(name));if(!m)return null;const pl=(st.c===c&&st.plan)||(plansFor(c)[0]||{}).k;return {p:m.p,gs:gsOf(c,m,pl,t||'번호이동'),n:m.n}}catch(e){return null}};
 setTimeout(()=>{try{const P=window.parent;if(P!==window&&P.WK_PRICE_LOAD)P.WK_PRICE_LOAD().then(()=>{if(!st.discEdited)render()})}catch(e){}},0);
 function curDisc(){const m=db[st.c][st.m];if(!m)return 0;const p=prFor(st.meth,st.t);if(p)return p.store||0;return m.d[st.meth]?.[st.t]||0}
 
