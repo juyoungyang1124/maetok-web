@@ -1194,7 +1194,7 @@ function renderPrCard(){const el=$('prCard');if(!el)return;const r=wkPriceRow();
  el.innerHTML=`<div class="prc"><div class="prh">오늘 판매단가 <small>${prWhenC()?esc(prWhenC())+' · ':''}${esc(r.carrier)} ${esc(r.model)} ${esc(r.cap||'')}${r.plan?' · '+esc(r.plan):''}</small></div>`+
   T.map(t=>{const b=r.by[t];return `<div class="prr${t===st.t?' on':''}"><b>${t}</b><span>${b.sel?'선택약정':'공통 '+n(b.common)} · 유통망 ${n(b.store)} · <span class="${b.net<0?'neg':''}">실구매 ${n(b.net)}</span></span></div>`}).join('')+'</div>'}
 window.wkPriceRefresh=()=>{st.discEdited=false;render()};
-/* 신규 개통 등록(부모 화면)에서 NEW 모델 출고가·공시를 물어볼 때: 이 화면의 단말 목록 기준 */
+/* 정산서 올리기(부모 화면)에서 NEW 모델 출고가·공시를 물어볼 때: 이 화면의 단말 목록 기준 */
 window.wkDevInfo=(c,name,t)=>{try{c=String(c||'').toUpperCase().replace('SKT','SK').replace('LGU+','LG');const L=db[c];if(!L)return null;const k=x=>String(x||'').toLowerCase().replace(/\s/g,'');
  const m=L.find(x=>x.n===name)||L.find(x=>k(x.n)===k(name));if(!m)return null;const pl=(st.c===c&&st.plan)||(plansFor(c)[0]||{}).k;return {p:m.p,gs:gsOf(c,m,pl,t||'번호이동'),n:m.n}}catch(e){return null}};
 setTimeout(()=>{try{const P=window.parent;if(P!==window&&P.WK_PRICE_LOAD)P.WK_PRICE_LOAD().then(()=>{if(!st.discEdited)render()})}catch(e){}},0);
@@ -1562,7 +1562,7 @@ $('copy').onclick=()=>{const k=formKey(false);$('pkN').textContent=k?('서식지
  document.querySelectorAll('#pk [data-pk]').forEach(b=>b.hidden=!k&&b.dataset.pk!=='none');$('pk').hidden=false};
 $('pkX').onclick=()=>$('pk').hidden=true;$('pk').onclick=e=>{if(e.target.id==='pk'){$('pk').hidden=true;return}const b=e.target.closest('[data-pk]');if(b){$('pk').hidden=true;qPrint(b.dataset.pk)}};
 let qpBusy=false;function qPrint(fs){if(qpBusy)return;qpBusy=true;setTimeout(()=>qpBusy=false,1500);$('qc').innerHTML=guideHTML()+(fs==='none'?'':formHTML(fs==='youth'));$('qt').classList.add('on');if(wkPrintVia('qprint',$('qt').outerHTML,'구매안내서')){$('qt').classList.remove('on');return}document.body.classList.add('qprint');Promise.all([...$('qc').querySelectorAll('img')].map(im=>im.complete?1:new Promise(ok=>{im.onload=im.onerror=ok}))).then(()=>setTimeout(()=>{window.print();setTimeout(()=>{document.body.classList.remove('qprint');$('qt').classList.remove('on')},500)},50))};
-/* 따르릉워크온 [신규 개통 등록 → 상담 불러오기]에 넘길 값 (저장할 때 함께 적어 둠) */
+/* 따르릉워크온 [정산서 올리기 → 상담 불러오기]에 넘길 값 (저장할 때 함께 적어 둠) */
 function wkExport(){try{const r=calc(),m=r.m;return {v:1,carrier:st.c,model:(mno(m)?mno(m)+' ':'')+m.n+colName(),join_type:st.t,plan:r.plan.n,plan_fee:r.fp.base,
  contract:st.meth==='선택약정'?'선약'+stermOf():'공시',months:r.n,factory_price:m.p,gs:r.gs,extra_support:r.disc,payback:r.pb||0,principal:r.P,open_date:st.odate||'',
  ins:st.ins?{n:st.ins.n,p:st.ins.p}:null,adds:(st.adds||[]).map(x=>({t:x.t,n:x.n,p:x.p})),fee:Math.round(r.fee),lg_benefit:lgBenefitText(),summary:summary()+(lgBenefitText()?' / '+lgBenefitText():'')}}catch(e){return null}}

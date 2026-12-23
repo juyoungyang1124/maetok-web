@@ -57,7 +57,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 .menu{border:0;background:var(--blue);color:#fff;border-radius:10px;min-height:44px;padding:0 18px;font-size:16px;font-weight:700;white-space:nowrap}
 .menu:hover{background:var(--blue-d)}
 #sNew{flex:1 1 100%;min-height:58px;font-size:19px}
-#sNewBlank{flex:1 1 100%;min-height:40px;font-size:14px}
+#sNewBlank,#sNewConsult{flex:1 1 100%;min-height:40px;font-size:14px}
 #sPick{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
 #sPick.hidden{display:none}
 #coPick{position:fixed;inset:0;z-index:51;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px}
@@ -571,6 +571,7 @@ label.fld .polpick{margin-top:4px;width:100%;font-size:13px;padding:4px 6px;bord
           <input type="file" id="sFile" accept="image/*" class="hidden">
           <input type="file" id="sCam" accept="image/*" capture="environment" class="hidden">
           <button class="ghost" id="sNewBlank" type="button">사진 없이 쓰기</button>
+          <button class="ghost" id="sNewConsult" type="button">📋 상담내역에서 불러오기</button>
         </div>
         <div class="sbar">
           <input id="sMonth" type="month" aria-label="정산월 고르기" title="정산월">
@@ -634,8 +635,8 @@ label.fld .polpick{margin-top:4px;width:100%;font-size:13px;padding:4px 6px;bord
     <h3>개통서류 올리기</h3>
     <button type="button" class="pk" id="sPickCam">📷 사진 찍기</button>
     <button type="button" class="pk2" id="sPickFile">🖼 앨범·파일에서 고르기</button>
-    <button type="button" class="pk2" id="sPickConsult">📋 매장 상담에서 불러오기</button>
     <button type="button" class="pk2" id="sPickBlank">✏️ 사진 없이 쓰기</button>
+    <button type="button" class="pk2" id="sPickConsult">📋 상담내역에서 불러오기</button>
     <button type="button" class="cancel" id="sPickCancel">취소</button>
   </div>
 </div>
@@ -1361,14 +1362,14 @@ async function sAutoRead(c, file) {
   renderSettleForm();
   $('sForm').scrollTop = y;
 }
-// ---------- 매장 상담에서 불러오기: 고객상담(consult.html)에서 [저장]한 상담을 새 건으로 채움 (같은 기기·같은 브라우저에 저장된 상담만) ----------
+// ---------- 상담내역에서 불러오기: 고객상담(consult.html)에서 [저장]한 상담을 새 건으로 채움 (같은 기기·같은 브라우저에 저장된 상담만) ----------
 const CO_KEY = 'store-consult-v2-saved', CO_USED = 'wk-consult-used';
 function coList() { try { return (JSON.parse(localStorage.getItem(CO_KEY)) || []).filter(e => e && e.x); } catch (e) { return []; } }
 function coUsed() { try { return JSON.parse(localStorage.getItem(CO_USED)) || []; } catch (e) { return []; } }
 const coId = (e) => (e.when || '') + '|' + (e.title || '') + '|' + (e.memo || '');
 function coOpen() {
   const L = coList(), used = coUsed();
-  $('coPickBox').innerHTML = `<h3>매장 상담에서 불러오기</h3><div class="snote" style="margin:0">고객상담 화면에서 [저장]한 상담 중 하나를 고르면 새 개통건에 채워집니다. 이 기기에서 저장한 상담만 보입니다.</div>
+  $('coPickBox').innerHTML = `<h3>상담내역에서 불러오기</h3><div class="snote" style="margin:0">고객상담 화면에서 [저장]한 상담 중 하나를 고르면 새 개통건에 채워집니다. 이 기기에서 저장한 상담만 보입니다.</div>
     ${L.length ? L.map((e, i) => { const x = e.x; const u = used.includes(coId(e));
       return `<button type="button" class="coRow${u ? ' used' : ''}" data-co="${i}"><b>${esc(e.memo || '(메모 없음)')}</b><span>${esc(e.when || '')} · ${esc(x.carrier)} ${esc(x.model)} · ${esc(x.join_type)} · ${esc(x.plan)}${u ? ' · <span class="u">불러온 적 있음</span>' : ''}</span></button>`; }).join('')
       : '<div class="empty" style="padding:24px 8px">불러올 상담이 없습니다.<br>고객상담 화면에서 고객명을 적고 [저장]을 누르면 여기에 나옵니다.</div>'}
@@ -1498,7 +1499,7 @@ function renderSettleForm() {
   const sel = (arr) => [['', '고르세요'], ...arr.map(x => Array.isArray(x) ? x : [x, x])];
   const yn = (v) => (v == null ? '' : (v ? 'y' : 'n'));
   let h = `<div class="shead"><button id="sBack" type="button" aria-label="목록으로">‹</button>
-    <h2>${c._new ? '신규 개통 등록' : esc(c.customer_name || '(이름 없음)')}</h2>
+    <h2>${c._new ? '정산서 올리기' : esc(c.customer_name || '(이름 없음)')}</h2>
     <span class="st ${esc(c.status)}">${esc(S_STATUS[c.status] || c.status)}</span><span class="chip store-chip">${esc(storeName)}</span></div>`;
   h += `<div id="sPhotoBox">${sPhotoHtml(c)}</div>`;
   // 1) 고객정보
@@ -2153,7 +2154,7 @@ function renderDocView(r) {
   h += '<h3>상담메모</h3>' + (r.memo ? `<div style="white-space:pre-wrap;margin-top:8px">${esc(r.memo)}</div>` : '<div class="snote">적어 둔 메모가 없습니다.</div>');
   // 개통서류
   h += '<h3>개통서류</h3>';
-  if (!r.photo_path) h += '<div class="snote">이 건에는 올려 둔 개통서류 사진이 없습니다. (서류 사진은 [신규 개통 등록]에서 사진을 올린 건부터 보관됩니다)</div>';
+  if (!r.photo_path) h += '<div class="snote">이 건에는 올려 둔 개통서류 사진이 없습니다. (서류 사진은 [정산서 올리기]에서 사진을 올린 건부터 보관됩니다)</div>';
   else if (DC.url) h += `<div class="dzoom"><button class="ghost" type="button" data-zoom="-1">축소</button><button class="ghost" type="button" data-zoom="1">확대</button><button class="ghost" type="button" data-pdf-photo="d">PDF로 저장</button><span class="snote" style="margin:0">서류를 누르면 커집니다. 사진은 서버에 보관되어 있습니다.</span></div>
     <div id="dPhotoWrap"><img id="dPhoto" class="${DC.zoom > 1 ? 'z' + DC.zoom : ''}" src="${DC.url}" alt="개통서류 사진"></div>`;
   else h += `<div class="snote">${esc(r._msg || '')}</div>`;
@@ -2215,7 +2216,7 @@ function initDocs() {
   });
   $('stores').addEventListener('click', (e) => { if (DC.on && e.target.closest('[data-store]')) { dClose(); setTimeout(loadDocs, 0); } });
 }
-// ---------- 거래처 기본 부가서비스 (대표·매니저가 고침). 신규 개통 등록에서 거래처를 넣으면 이 값이 먼저 채워짐 ----------
+// ---------- 거래처 기본 부가서비스 (대표·매니저가 고침). 정산서 올리기에서 거래처를 넣으면 이 값이 먼저 채워짐 ----------
 const VD = { all: [], cur: '' };
 async function vdOpen() {
   const { data, error } = await sb.from('settle_vendor_defs').select('id,vendor,name,amount,miss_amount,note,sort').eq('store_id', S.store).order('vendor').order('sort');
@@ -2231,7 +2232,7 @@ function vdRender() {
   if (VD.cur && !keys.includes(VD.cur)) keys.push(VD.cur);
   const rows = VD.all.filter(d => d.vendor === VD.cur);
   $('vdBox').innerHTML = `<h3 style="margin:0 0 6px">거래처 기본 부가서비스</h3>
-    <div class="snote" style="margin:0 0 10px">신규 개통 등록에서 거래처를 넣으면 여기 적은 부가서비스가 채워집니다. 거래처 이름은 앞부분만 맞으면 됩니다 (예: '텔나라' → '텔나라 무선'에도 적용, 유선 거래처는 제외). 여기 없는 거래처는 최근 등록건을 보고 채웁니다.</div>
+    <div class="snote" style="margin:0 0 10px">정산서 올리기에서 거래처를 넣으면 여기 적은 부가서비스가 채워집니다. 거래처 이름은 앞부분만 맞으면 됩니다 (예: '텔나라' → '텔나라 무선'에도 적용, 유선 거래처는 제외). 여기 없는 거래처는 최근 등록건을 보고 채웁니다.</div>
     <div class="vdk">${keys.map(k => `<button type="button" class="vchip${k === VD.cur ? ' on' : ''}" data-vd-key="${esc(k)}">${esc(k)}</button>`).join('')}
       <input id="vdNew" list="dlVendors" placeholder="새 거래처 이름" style="width:150px"><button type="button" class="ghost" id="vdNewBtn">＋ 거래처</button></div>
     ${VD.cur ? `<div class="vdh"><span>부가서비스</span><span>유치 금액</span><span>미유치 차감</span><span>메모</span><span></span></div><div id="vdRows">${rows.map(vdRow).join('')}</div>
@@ -2289,7 +2290,7 @@ function umOf(name) { // 거래처 칸 글자 → 기준 거래처
 }
 function umShopOfStore() { return (UM.s.find(x => x.store_id === S.store) || {}).name || ''; }
 function umInfo(v) { return [v.carrier, v.grp, v.owner_type + ' 명의', '계산서 ' + (v.invoice === '섞임' && v.invoice_note ? v.invoice_note : v.invoice), v.settled_by === 'UNIC' ? '' : v.settled_by + ' 정산'].filter(Boolean).join(' · '); }
-function umFillList() { // 신규 개통 등록 거래처 목록: 이 매장이 쓰는 기준 거래처를 앞에, 나머지는 예전 목록
+function umFillList() { // 정산서 올리기 거래처 목록: 이 매장이 쓰는 기준 거래처를 앞에, 나머지는 예전 목록
   const shop = umShopOfStore(), mine = new Set(UM.vs.filter(x => x.shop === shop).map(x => x.vendor));
   const first = UM.ok ? UM.v.filter(v => v.active && (!shop || mine.has(v.name))) : [];
   const seen = new Set(first.map(v => v.name));
@@ -2395,7 +2396,7 @@ function umBind() {
     if (e.target.closest('#umSave')) umSave();
   });
 }
-// ---------- 판매단가표 (020번 SQL): 매장 관리자가 매일 엑셀을 올림 → 신규 개통 등록 자동 입력 · 고객상담 기종별 단가 ----------
+// ---------- 판매단가표 (020번 SQL): 매장 관리자가 매일 엑셀을 올림 → 정산서 올리기 자동 입력 · 고객상담 기종별 단가 ----------
 const PR = { cur: null, at: 0, ok: true, draft: null }; window.WK_PR = PR;
 async function priceLoad(force) {
   if (!force && PR.cur && Date.now() - PR.at < 3 * 60 * 1000) return PR.cur;
@@ -2575,7 +2576,7 @@ function prRender() {
     <span class="snote" style="margin:0">${PR.draft ? '미리보기 — 아직 저장 안 됨' : PR.cur ? `${prWhen(PR.cur)} 올림${PR.cur.uploader_name ? ' · ' + esc(PR.cur.uploader_name) : ''}${PR.cur.file_name ? ' · ' + esc(PR.cur.file_name) : ''}` : PR.ok ? '아직 올린 단가표가 없습니다' : '단가표 표가 아직 없습니다. 020번 SQL을 먼저 실행해 주세요.'}</span><span style="flex:1"></span>
     ${can && PR.ok ? `<label class="ghost" style="cursor:pointer;padding:8px 12px;border:1px solid #ccc;border-radius:999px;font-weight:700">엑셀 올리기<input type="file" id="prFile" accept=".xlsx,.xls" hidden></label>` : ''}
     ${PR.draft ? '<button type="button" class="primary" id="prSave">이대로 저장</button>' : ''}<button type="button" class="ghost" id="prClose">닫기</button></div>
-    <div class="snote" style="margin:8px 0">매장 공통 단가표입니다. 신규 개통 등록에서 통신사·기종·가입 유형을 넣으면 출고가·공시/선약·추가지원금(유통망지원금)·페이백(실구매가 마이너스일 때)이 채워지고, 고객상담에서도 기종별로 오늘 단가가 보입니다.</div>
+    <div class="snote" style="margin:8px 0">매장 공통 단가표입니다. 정산서 올리기에서 통신사·기종·가입 유형을 넣으면 출고가·공시/선약·추가지원금(유통망지원금)·페이백(실구매가 마이너스일 때)이 채워지고, 고객상담에서도 기종별로 오늘 단가가 보입니다.</div>
     ${x ? `<div class="snote" style="margin:0 0 6px">정상단가표 ${x.rows.length}줄${(x.policies || []).length ? ` · 업체별 정책 ${x.policies.length}개 (${[...new Set(x.policies.map(p => p.c + ' ' + p.v))].join(', ')})` : ''}</div>` + prTable(x.rows) : ''}`;
 }
 async function prPick(file) {
@@ -2661,7 +2662,7 @@ function polApply(p, quiet) {
   if (!quiet) toast(`${polName(p)} (${p.jt}) 리베이트 ${won(p.t)}: 액면 ${won(base)}${rest.length ? ' + ' + rest.map(([k, n, a]) => n + ' ' + won(a)).join(', ') : ''}을 채웠습니다.`);
   return base;
 }
-// 신규 개통 등록: 통신사·기종·가입 유형이 다 있으면 단가표에서 출고가·공시/선약·추가지원금·페이백을 채움 (직원이 적은 값은 그대로)
+// 정산서 올리기: 통신사·기종·가입 유형이 다 있으면 단가표에서 출고가·공시/선약·추가지원금·페이백을 채움 (직원이 적은 값은 그대로)
 let sPrT = null;
 function sPriceSuggest() { clearTimeout(sPrT); sPrT = setTimeout(sPriceSuggest2, 200); }
 async function sPriceSuggest2() {
@@ -2956,14 +2957,14 @@ function renderHome(show) {
   const chips = [['inbox', '고객문의 안 읽음', unread]];
   if (show.todo) chips.push(['todo', '오늘 연락할 고객', contact]);
   if (show.todo && show.sum) chips.push(['todo', '페이백 입금요청', payreq]);
-  const tiles = [['inbox', '문의함', unread], ['consult', '고객상담', 0], ['new', '신규 개통 등록', 0], ['conv', '개통서류 파일변환', 0], ['docs', '개통건 조회', 0], ['settle', '정산서 보기', 0], ['todo', '오늘의 할일', TD.count || 0], ['sum', '실적조회', 0]].filter(([k]) => show[k]);
+  const tiles = [['inbox', '문의함', unread], ['consult', '고객상담', 0], ['new', '정산서 올리기', 0], ['conv', '개통서류 파일변환', 0], ['docs', '개통건 조회', 0], ['settle', '정산서 보기', 0], ['todo', '오늘의 할일', TD.count || 0], ['sum', '실적조회', 0]].filter(([k]) => show[k]);
   $('homePane').innerHTML = `<div class="hmIn">
     <div class="hmBar"><span class="hmT">${HM_IC.todo}오늘의 할일</span>${chips.map(([k, t, n]) => `<button type="button" class="hmChip${n ? ' has' : ''}" data-go="${k}">${esc(t)} <b>${n}건</b></button>`).join('')}</div>
     <div class="hmGrid">${tiles.map(([k, t, n]) => `<button type="button" class="hmTile" data-go="${k}"><span class="hmIc">${HM_IC[k]}${n ? `<i>${n > 99 ? '99+' : n}</i>` : ''}</span><b>${esc(t)}</b></button>`).join('')}</div></div>`;
 }
 // ---------- 고객상담: 따로 쓰던 매장 상담 프로그램(consult.html)을 그대로 띄움. 가격 관리 값은 그 기기 브라우저에 저장됨 ----------
 const CO = { on: false };
-const CO_VER = '20261222-4'; // 상담 프로그램(consult.html)을 고칠 때마다 바꿈 — 예전 것이 남아 보이지 않게
+const CO_VER = '20261223-1'; // 상담 프로그램(consult.html)을 고칠 때마다 바꿈 — 예전 것이 남아 보이지 않게
 function enterConsult() {
   { const prev = (PR.cur || {}).id; priceLoad().then(x => { if ((x || {}).id !== prev) { const fr = $('coFrame'); try { fr && fr.contentWindow && fr.contentWindow.wkPriceRefresh && fr.contentWindow.wkPriceRefresh(); } catch (e) { } } }); }
   if (CO.on) { navSync(); return; }
@@ -2990,7 +2991,7 @@ function leaveConsult() {
   render();
 }
 // ---------- 왼쪽 메뉴: 눌러도 사라지지 않고, 지금 보고 있는 메뉴만 파랗게 표시 ----------
-const NAVS = [['home', '🏠', '홈', '홈'], ['inbox', '💬', '문의함', '문의함'], ['consult', '🎧', '고객상담', '상담'], ['new', '➕', '신규 개통 등록', '신규개통'], ['conv', '📄', '개통서류 파일변환', '파일변환'], ['docs', '🔍', '개통건 조회', '개통조회'], ['settle', '🧾', '정산서 보기', '정산서'], ['todo', '✅', '오늘의 할일', '할일'], ['sum', '📊', '실적조회', '실적']];
+const NAVS = [['home', '🏠', '홈', '홈'], ['inbox', '💬', '문의함', '문의함'], ['consult', '🎧', '고객상담', '상담'], ['new', '➕', '정산서 올리기', '정산올리기'], ['conv', '📄', '개통서류 파일변환', '파일변환'], ['docs', '🔍', '개통건 조회', '개통조회'], ['settle', '🧾', '정산서 보기', '정산서'], ['todo', '✅', '오늘의 할일', '할일'], ['sum', '📊', '실적조회', '실적']];
 function navNow() { return CO.on ? 'consult' : CV.on ? 'conv' : HM.on ? 'home' : TD.on ? 'todo' : SM.on ? 'sum' : DC.on ? 'docs' : ST.on ? (document.body.classList.contains('ssheet') ? 'settle' : 'new') : 'inbox'; }
 function navSync() {
   const staff = !$('docBtn').classList.contains('hidden');   // 대표·직원 (업무폰 앱 계정이 아님)
@@ -3041,7 +3042,7 @@ function initNav() {
   // 권한 확인·화면 전환이 끝나면(숨은 단추의 상태가 바뀌면) 메뉴를 다시 그림
   const mo = new MutationObserver(navSync);
   ['docBtn', 'settleBtn', 'sumBtn'].forEach(id => mo.observe($(id), { attributes: true, childList: true, characterData: true, subtree: true }));
-  mo.observe($('sPick'), { attributes: true, attributeFilter: ['class'] }); // 사진 찍기/고르기 창이 떠 있는 동안에는 [신규 개통 등록]이 표시되게
+  mo.observe($('sPick'), { attributes: true, attributeFilter: ['class'] }); // 사진 찍기/고르기 창이 떠 있는 동안에는 [정산서 올리기]이 표시되게
   navSync();
 }
 // 태블릿 앱 안에서 열렸는지 (앱이 넣어 주는 다리가 있음). 태블릿에 마우스·키보드가 붙어 있어도 [사진 찍기]가 보이게 함
@@ -3112,6 +3113,7 @@ function initSettle() {
   });
   $('sPick').addEventListener('click', (e) => { if (e.target.id === 'sPick') $('sPick').classList.add('hidden'); });
   $('sNewBlank').addEventListener('click', () => { if (sDiscardOk()) newCase(null); });
+  $('sNewConsult').addEventListener('click', () => { if (sDiscardOk()) coOpen(); });
   $('sMonth').addEventListener('change', (e) => { ST.month = e.target.value; loadSettle(); });
   let qt = null;
   $('sQ').addEventListener('input', (e) => { ST.q = e.target.value; sBusy(); clearTimeout(qt); qt = setTimeout(loadSettle, 300); });
