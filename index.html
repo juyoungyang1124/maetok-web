@@ -551,6 +551,8 @@ label.fld .polpick{margin-top:4px;width:100%;font-size:13px;padding:4px 6px;bord
           <input type="file" id="sFile" accept="image/*" class="hidden">
           <input type="file" id="sCam" accept="image/*" capture="environment" class="hidden">
           <button class="ghost" id="sNewBlank" type="button">사진 없이 쓰기</button>
+          <button class="ghost" id="sPdfBtn" type="button" title="사진 여러 장을 고르면 순서대로 한 PDF로 만듭니다 (이 기기 안에서만 변환)">사진 → PDF</button>
+          <input type="file" id="sPdfFile" accept="image/*" multiple class="hidden">
         </div>
         <div class="sbar">
           <input id="sMonth" type="month" aria-label="정산월 고르기" title="정산월">
@@ -1204,9 +1206,62 @@ async function sLoadPhoto(c) {
   }
   sPhotoBox();
 }
+// ---------- 사진 → PDF: 이 기기(브라우저) 안에서만 변환. 사진을 어디로도 보내지 않음 ----------
+async function imgToJpeg(src) { // File/Blob 또는 주소 → 가로세로 최대 2000px JPEG
+  let bmp;
+  if (src instanceof Blob) { try { bmp = await createImageBitmap(src, { imageOrientation: 'from-image' }); } catch (e) { bmp = null; } }
+  if (!bmp) { const url = src instanceof Blob ? URL.createObjectURL(src) : src; bmp = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('사진을 열지 못했습니다')); im.src = url; }); }
+  const W = bmp.width || bmp.naturalWidth, H = bmp.height || bmp.naturalHeight, k = Math.min(1, 2000 / Math.max(W, H));
+  const cv = document.createElement('canvas'); cv.width = Math.round(W * k); cv.height = Math.round(H * k);
+  const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(bmp, 0, 0, cv.width, cv.height);
+  const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.85));
+  return { w: cv.width, h: cv.height, bytes: new Uint8Array(await blob.arrayBuffer()) };
+}
+function jpegsToPdf(imgs) { // A4 한 장에 사진 한 장 (가로 사진은 가로 A4), 여백 18pt
+  const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+  const put = (x) => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (n, body) => { offs[n] = len; put(`${n} 0 obj\n`); body(); put('\nendobj\n'); };
+  put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  const n = imgs.length, kids = imgs.map((_, i) => `${3 + i * 3} 0 R`).join(' ');
+  obj(1, () => put('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2, () => put(`<< /Type /Pages /Kids [${kids}] /Count ${n} >>`));
+  imgs.forEach((im, i) => {
+    const land = im.w > im.h, PW = land ? 842 : 595, PH = land ? 595 : 842, m = 18, sc = Math.min((PW - 2 * m) / im.w, (PH - 2 * m) / im.h);
+    const w = (im.w * sc).toFixed(2), h = (im.h * sc).toFixed(2), x = ((PW - im.w * sc) / 2).toFixed(2), y = ((PH - im.h * sc) / 2).toFixed(2);
+    const pg = 3 + i * 3, ct = pg + 1, ix = pg + 2, cs = `q ${w} 0 0 ${h} ${x} ${y} cm /Im0 Do Q`;
+    obj(pg, () => put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 ${ix} 0 R >> >> /Contents ${ct} 0 R >>`));
+    obj(ct, () => put(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+    obj(ix, () => { put(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >>\nstream\n`); put(im.bytes); put('\nendstream'); });
+  });
+  const total = 3 + n * 3, xref = len;
+  put(`xref\n0 ${total}\n0000000000 65535 f \n` + offs.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join(''));
+  put(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+async function savePdf(blob, name) {
+  name = name.replace(/[\\/:*?"<>|]/g, '_');
+  try { const f = new File([blob], name, { type: 'application/pdf' }); if (navigator.canShare && navigator.canShare({ files: [f] }) && /Android|iPhone|iPad/i.test(navigator.userAgent)) { await navigator.share({ files: [f], title: name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+}
+async function photosToPdf(srcs, name) {
+  if (!srcs.length) return;
+  toast(`사진 ${srcs.length}장을 PDF로 만드는 중…`);
+  try { const imgs = []; for (const x of srcs) imgs.push(await imgToJpeg(x)); await savePdf(jpegsToPdf(imgs), name); toast(`PDF로 저장했습니다 (${srcs.length}쪽).`); }
+  catch (e) { toast('PDF로 만들지 못했습니다: ' + (e.message || e)); }
+}
+function pdfName(c, tail) { const d = (c && (c.open_date || '')) || new Date().toISOString().slice(0, 10); return [(c && c.customer_name) || '개통서류', d.replace(/-/g, ''), tail || '개통서류'].join('_') + '.pdf'; }
+function pdfBind() {
+  window.WK_PDF = { imgToJpeg, jpegsToPdf };
+  const b = $('sPdfBtn'), f = $('sPdfFile'); if (!b || b._on) return; b._on = 1;
+  b.addEventListener('click', () => { f.value = ''; f.click(); });
+  f.addEventListener('change', () => { const L = [...f.files].sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true })); photosToPdf(L, pdfName(null, '사진' + L.length + '장')); });
+  document.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('[data-pdf-photo]'); if (!t) return;
+    if (t.dataset.pdfPhoto === 's') photosToPdf([ST.photoUrl], pdfName(ST.cur));
+    else { const r = (DC.rows || []).find(x => x.id === DC.sel) || null; photosToPdf([DC.url], pdfName(r)); } });
+}
 function sPhotoHtml(c) {
   let h = '';
-  if (ST.photoUrl) h += `<img id="sPhoto" src="${ST.photoUrl}" alt="올린 개통서류 사진">`;
+  if (ST.photoUrl) h += `<img id="sPhoto" src="${ST.photoUrl}" alt="올린 개통서류 사진"><div class="sbar" style="margin:6px 0"><button class="ghost" type="button" data-pdf-photo="s">이 서류 PDF로 저장</button></div>`;
   if (c._reading) h += '<div class="snote">사진을 서버로 보내 읽는 중입니다… (10초쯤 걸립니다. 그동안 다른 칸을 적어도 됩니다)</div>';
   else if (c._readErr) h += `<div class="snote">사진을 서버에 보관하지 못했습니다: ${esc(c._readErr)}<br>내용은 직접 적어 주세요. 이 사진은 화면을 닫으면 남지 않습니다.</div>`;
   else if (c._photoMsg) h += `<div class="snote">${esc(c._photoMsg)}</div>`;
@@ -2079,7 +2134,7 @@ function renderDocView(r) {
   // 개통서류
   h += '<h3>개통서류</h3>';
   if (!r.photo_path) h += '<div class="snote">이 건에는 올려 둔 개통서류 사진이 없습니다. (서류 사진은 [신규 개통 등록]에서 사진을 올린 건부터 보관됩니다)</div>';
-  else if (DC.url) h += `<div class="dzoom"><button class="ghost" type="button" data-zoom="-1">축소</button><button class="ghost" type="button" data-zoom="1">확대</button><span class="snote" style="margin:0">서류를 누르면 커집니다. 사진은 서버에 보관되어 있습니다.</span></div>
+  else if (DC.url) h += `<div class="dzoom"><button class="ghost" type="button" data-zoom="-1">축소</button><button class="ghost" type="button" data-zoom="1">확대</button><button class="ghost" type="button" data-pdf-photo="d">PDF로 저장</button><span class="snote" style="margin:0">서류를 누르면 커집니다. 사진은 서버에 보관되어 있습니다.</span></div>
     <div id="dPhotoWrap"><img id="dPhoto" class="${DC.zoom > 1 ? 'z' + DC.zoom : ''}" src="${DC.url}" alt="개통서류 사진"></div>`;
   else h += `<div class="snote">${esc(r._msg || '')}</div>`;
   const y = $('dView').scrollTop; $('dView').innerHTML = h; $('dView').scrollTop = y;
@@ -2991,6 +3046,7 @@ function initSettle() {
 }
 try { initSettle(); } catch (e) { console.warn('정산 메뉴를 준비하지 못했습니다', e); }
 try { initDocs(); } catch (e) { console.warn('서류조회 메뉴를 준비하지 못했습니다', e); }
+try { pdfBind(); } catch (e) { console.warn('PDF 단추 준비 실패', e); }
 try { initSummary(); } catch (e) { console.warn('요약 메뉴를 준비하지 못했습니다', e); }
 try { initImport(); } catch (e) { console.warn('가져오기 화면을 준비하지 못했습니다', e); }
 try { initTodo(); } catch (e) { console.warn('할일 메뉴를 준비하지 못했습니다', e); }
