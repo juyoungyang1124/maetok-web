@@ -131,6 +131,10 @@ select,#consult input:not([type=range]){box-sizing:border-box;width:100%;min-hei
 #qt{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
 #qt.on{display:flex}
 #bf{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:70}#bf[hidden]{display:none}
+#sv{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:75}#sv[hidden]{display:none}
+#sv .svb{background:#fff;border-radius:16px;padding:20px;width:min(440px,94vw);display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+#sv b{font-size:19px}#sv input{font-size:20px;padding:14px;border:2px solid #2563eb;border-radius:10px;width:100%;box-sizing:border-box}
+#sv .svr{display:flex;gap:8px}#sv .svr button{flex:1;min-height:52px;font-size:17px;font-weight:700;border-radius:10px;border:1px solid #cbd5e1;background:#fff;cursor:pointer}#sv .svr .ok{background:#2563eb;color:#fff;border-color:#2563eb}
 /* 요금 칸 아래 특가표 조건 부가서비스: 체크 상자 대신 [출력하기] 같은 단추, 누르면 진해짐 */
 .spc{display:flex!important;flex-wrap:wrap;gap:8px!important}
 .spc>b,.spc .spn,.spc .spx{flex-basis:100%}
@@ -503,6 +507,7 @@ td input.nm{text-align:start}
 <button type="button" class="pkb" data-pk="youth">📄 상담 내역서 + 서식지 <small>청소년</small></button>
 <button type="button" class="pkb" data-pk="none">🧾 상담 내역서만</button>
 <div class="dgn" id="pkN"></div></div></div>
+<div id="sv" role="dialog" aria-label="상담 저장" hidden><div class="svb"><b>고객명 또는 전화번호를 입력하세요</b><input id="svIn" placeholder="예: 김○○ / 010-1234-5678" autocomplete="off" enterkeyhint="done"><div class="svr"><button type="button" id="svNo">취소</button><button type="button" class="ok" id="svOk">저장</button></div></div></div>
 <div id="bf" role="dialog" aria-label="빈 서식지 인쇄" hidden><div class="dgw" style="width:min(560px,96vw)"><div class="dgh"><b>빈 서식지</b><span>아무것도 채우지 않은 통신사 서식지 앞장을 인쇄합니다.</span><button type="button" id="bfX" aria-label="닫기">✕</button></div><div id="bfL"></div></div></div>
 <div id="dg" role="dialog" aria-label="데이터 전송 가이드" hidden><div class="dgw"><div class="dgh"><b>데이터 전송 가이드</b><span>손님께 드릴 가이드를 골라 [인쇄]를 누르세요. 미리 뽑아 두셔도 됩니다.</span><button type="button" id="dgX" aria-label="닫기">✕</button></div><div id="dgL"></div><div class="dgn">제로노트 데이터전송 가이드 (2024) · 기종·앱 화면이 바뀌었을 수 있어요</div></div></div>
 <div id="qt" role="dialog" aria-modal="true" aria-label="손님용 견적"><div class="qc" id="qc"></div></div>
@@ -1566,7 +1571,9 @@ let qpBusy=false;function qPrint(fs){if(qpBusy)return;qpBusy=true;setTimeout(()=
 function wkExport(){try{const r=calc(),m=r.m;return {v:1,carrier:st.c,model:(mno(m)?mno(m)+' ':'')+m.n+colName(),join_type:st.t,plan:r.plan.n,plan_fee:r.fp.base,
  contract:st.meth==='선택약정'?'선약'+stermOf():'공시',months:r.n,factory_price:m.p,gs:r.gs,extra_support:r.disc,payback:r.pb||0,principal:r.P,open_date:st.odate||'',
  ins:st.ins?{n:st.ins.n,p:st.ins.p}:null,adds:(st.adds||[]).map(x=>({t:x.t,n:x.n,p:x.p})),fee:Math.round(r.fee),lg_benefit:lgBenefitText(),summary:summary()+(lgBenefitText()?' / '+lgBenefitText():'')}}catch(e){return null}}
-$('save').onclick=()=>{const d=new Date();savedList.unshift({when:`${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`,memo:$('memo').value,title:db[st.c][st.m].n,st:{...st},x:wkExport()});savedList=savedList.slice(0,30);try{localStorage.setItem(KEY+'-saved',JSON.stringify(savedList))}catch(e){}renderSaved()};
+const svDo=()=>{const nm=$('svIn').value.trim();if(!nm){$('svIn').focus();$('svIn').style.borderColor='#dc2626';return}$('memo').value=nm;$('sv').hidden=true;const d=new Date();savedList.unshift({when:`${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`,memo:nm,title:db[st.c][st.m].n,st:{...st},x:wkExport()});savedList=savedList.slice(0,30);try{localStorage.setItem(KEY+'-saved',JSON.stringify(savedList))}catch(e){}renderSaved();const b=$('save'),t=b.textContent;b.textContent='✓ 저장했어요';setTimeout(()=>{b.textContent=t},1500)};
+$('save').onclick=()=>{$('svIn').value=$('memo').value.trim();$('svIn').style.borderColor='';$('sv').hidden=false;setTimeout(()=>$('svIn').focus(),50)};
+$('svOk').onclick=svDo;$('svNo').onclick=()=>{$('sv').hidden=true};$('svIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();svDo()}});$('sv').addEventListener('click',e=>{if(e.target.id==='sv')$('sv').hidden=true});
 $('sq').oninput=renderSaved;
 $('pm').oninput=renderPen;
 
