@@ -203,6 +203,26 @@ main{flex:1;display:flex;min-height:0}
 .rowhead .snote{margin:0}
 #homePane{flex:1;min-width:0;min-height:0;overflow:auto;background:#0B1B3F;padding:22px}
 #homePane.hidden{display:none}
+#convPane{flex:1;min-width:0;min-height:0;overflow:auto;background:#f4f6fa;padding:18px}
+#convPane.hidden{display:none}
+.cvIn{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.cvIn h2{margin:0;font-size:22px}
+.cvMode{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cvMode button{min-height:110px;border-radius:16px;border:2px solid #d6dbe6;background:#fff;font-size:20px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.cvMode button small{font-size:13px;font-weight:500;color:#6b7280}
+.cvMode button.on{border-color:#2563eb;background:#eef4ff}
+.cvSrc{display:flex;gap:10px;flex-wrap:wrap}
+.cvSrc button{flex:1;min-width:150px;min-height:64px;border-radius:14px;border:0;background:#2563eb;color:#fff;font-size:18px;font-weight:800;cursor:pointer}
+.cvSrc button.g{background:#fff;color:#111827;border:2px solid #d6dbe6}
+.cvList{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.cvItem{background:#fff;border:1px solid #d6dbe6;border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:6px}
+.cvItem img{width:100%;height:170px;object-fit:contain;background:#eef0f4;border-radius:8px}
+.cvItem .r{display:flex;gap:4px;justify-content:space-between;align-items:center;font-size:13px}
+.cvItem .r button{border:1px solid #d6dbe6;background:#fff;border-radius:8px;padding:4px 8px;cursor:pointer}
+.cvAct{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.cvAct .primary{min-height:52px;font-size:18px;padding:0 22px}
+.cvNote{font-size:13px;color:#6b7280}
+@media (max-width:760px){#convPane{padding:10px}.cvMode button{min-height:86px;font-size:17px}.cvSrc button{min-height:56px;font-size:16px}}
 #consultPane{flex:1;min-width:0;min-height:0;display:flex;background:#fff}
 #coFrame{flex:1;width:100%;height:100%;border:0;display:block}
 #consultPane.hidden{display:none}
@@ -551,8 +571,6 @@ label.fld .polpick{margin-top:4px;width:100%;font-size:13px;padding:4px 6px;bord
           <input type="file" id="sFile" accept="image/*" class="hidden">
           <input type="file" id="sCam" accept="image/*" capture="environment" class="hidden">
           <button class="ghost" id="sNewBlank" type="button">사진 없이 쓰기</button>
-          <button class="ghost" id="sPdfBtn" type="button" title="사진 여러 장을 고르면 순서대로 한 PDF로 만듭니다 (이 기기 안에서만 변환)">사진 → PDF</button>
-          <input type="file" id="sPdfFile" accept="image/*" multiple class="hidden">
         </div>
         <div class="sbar">
           <input id="sMonth" type="month" aria-label="정산월 고르기" title="정산월">
@@ -575,6 +593,10 @@ label.fld .polpick{margin-top:4px;width:100%;font-size:13px;padding:4px 6px;bord
       </div>
     </section>
     <section id="homePane" class="hidden" aria-label="홈"></section>
+    <section id="convPane" class="hidden" aria-label="개통서류 파일변환"></section>
+    <input type="file" id="cvCam" accept="image/*" capture="environment" class="hidden">
+    <input type="file" id="cvAlbum" accept="image/*" multiple class="hidden">
+    <input type="file" id="cvPdf" accept="application/pdf,.pdf" class="hidden">
     <section id="consultPane" class="hidden" aria-label="고객상담"></section>
     <section id="todoPane" class="hidden" aria-label="오늘의 할일">
       <div id="tdBar"><h2>오늘의 할일</h2><span id="tdTabs" style="display:flex;gap:6px;flex-wrap:wrap"></span></div>
@@ -1252,9 +1274,7 @@ async function photosToPdf(srcs, name) {
 function pdfName(c, tail) { const d = (c && (c.open_date || '')) || new Date().toISOString().slice(0, 10); return [(c && c.customer_name) || '개통서류', d.replace(/-/g, ''), tail || '개통서류'].join('_') + '.pdf'; }
 function pdfBind() {
   window.WK_PDF = { imgToJpeg, jpegsToPdf };
-  const b = $('sPdfBtn'), f = $('sPdfFile'); if (!b || b._on) return; b._on = 1;
-  b.addEventListener('click', () => { f.value = ''; f.click(); });
-  f.addEventListener('change', () => { const L = [...f.files].sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true })); photosToPdf(L, pdfName(null, '사진' + L.length + '장')); });
+  if (pdfBind._on) return; pdfBind._on = 1;
   document.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('[data-pdf-photo]'); if (!t) return;
     if (t.dataset.pdfPhoto === 's') photosToPdf([ST.photoUrl], pdfName(ST.cur));
     else { const r = (DC.rows || []).find(x => x.id === DC.sel) || null; photosToPdf([DC.url], pdfName(r)); } });
@@ -2585,7 +2605,7 @@ function prBind() {
 }
 // 업체별 정책: 기종·가입 유형에 맞는 업체 정책들 (리베 큰 순). 단가표가 고른 업체(def)가 맨 앞
 function polNorm(t) { return String(t || '').toLowerCase().replace(/\s|-/g, '').replace(/\(.*?\)/g, '').replace(/갤럭시|galaxy|u\+|new|np$/g, '').replace(/iphone|아이폰/g, '').replace(/울(?!트라)/g, '울트라').replace(/(32|64|128|256|512|1t)(gb|g|tb)?$/, ''); }
-function polFor(carrier, model, jt, contract, sheet) {
+function polFor(carrier, model, jt, contract, sheet, prefT) {
   sheet = sheet || PR.cur; const P = sheet && sheet.policies; if (!P || !P.length || !model || !jt) return [];
   const c = String(carrier || '').toUpperCase().replace('SKT', 'SK').replace('LGU+', 'LG').replace('U+', 'LG');
   const f = prVars(polNorm(model)), cap = (String(model).match(/(512|1t)/i) || [])[1] || '';
@@ -2594,20 +2614,23 @@ function polFor(carrier, model, jt, contract, sheet) {
   if (jt === '신규' && L.some(p => p.jt === '신규')) L = L.filter(p => p.jt === '신규');
   const ys = L.filter(p => /선약/.test(p.m)), ns = L.filter(p => !/선약/.test(p.m)); L = sel ? (ys.length ? ys : ns) : (ns.length ? ns : ys);
   const by = new Map(); L.forEach(p => { const o = by.get(p.v); if (!o || (p.def && !o.def) || (p.def === o.def && p.t > o.t)) by.set(p.v, p); });
-  return [...by.values()].sort((a, b) => (b.def - a.def) || (b.t - a.t));
+  // 기본: 통신사 시트(SK·KT·LG)에 적힌 리베와 같은 업체 → 없으면 비교표가 고른 업체 → 리베 큰 순
+  const eq = (p) => prefT && p.t === prefT ? 1 : 0;
+  return [...by.values()].sort((a, b) => (eq(b) - eq(a)) || (b.def - a.def) || (b.t - a.t));
 }
 const polName = (p, sheet) => [p.v, p.d || prWhen(sheet || PR.cur).split(' ')[0], '정책'].filter(Boolean).join(' ');
 const polKind = (n, a) => /액면/.test(n) ? 'base' : /그레이드/.test(n) ? '그레이드' : (a < 0 || /차감|축소/.test(n)) ? '차감' : /구두/.test(n) ? '구두' : /부가|보험|올케어|마스콜|필수팩|필팩|필L|구독|유튭|ott|캐치콜|우주|패스|지니|제카|제휴/i.test(n) ? 'item' : '구두';
 function polList() { // 정책명 칸 보기: 이 기종의 업체 정책 전부
   const f = $('sForm'), g = k => ((f.querySelector(`[data-f="${k}"]`) || {}).value || '').trim(), dl = $('dlPolicy'); if (!dl) return [];
-  const L = polFor(g('carrier'), g('model'), g('join_type'), g('contract'));
+  const r0 = PR.cur && priceFind(g('carrier'), g('model'), PR.cur, g('join_type')), b0 = r0 && (r0.by[g('join_type')] || (g('join_type') === '신규' ? r0.by['번호이동'] : null));
+  const L = polFor(g('carrier'), g('model'), g('join_type'), g('contract'), null, b0 && b0.rebate);
   if (L.length) dl.innerHTML = L.map(p => `<option value="${esc(polName(p))}" label="${esc(won(p.t) + (p.def ? ' · 단가표 기준' : ''))}">`).join('');
   // 정책명 칸 바로 아래: 업로드한 업체 정책 고르기 (재고 없어 다른 업체로 판 경우 등)
   const bp = f.querySelector('[data-f="base_policy"]'), lab = bp && bp.closest('label'); let sel = f.querySelector('select[data-polpick]');
   if (lab && L.length && !bp.disabled) {
     if (!sel) { lab.insertAdjacentHTML('beforeend', '<select data-polpick="1" class="polpick" aria-label="업체 정책 고르기"></select>'); sel = lab.querySelector('select[data-polpick]'); }
     const cur = ST.cur && ST.cur._pol;
-    sel.innerHTML = '<option value="">업체 정책 고르기 ▾</option>' + L.map((p, i) => { const k = p.c + '|' + p.v + '|' + p.jt + '|' + p.m; return `<option value="${i}"${k === cur ? ' selected' : ''}>${esc(polName(p))} · ${esc(won(p.t))}${p.def ? ' (단가표 기준)' : ''}</option>`; }).join('');
+    sel.innerHTML = '<option value="">업체 정책 고르기 ▾</option>' + L.map((p, i) => { const k = p.c + '|' + p.v + '|' + p.jt + '|' + p.m; return `<option value="${i}"${k === cur ? ' selected' : ''}>${esc(polName(p))} · ${esc(won(p.t))}${b0 && b0.rebate && p.t === b0.rebate ? ' (단가표와 같음)' : p.def ? ' (비교표 최고)' : ''}</option>`; }).join('');
     sel._L = L;
   } else if (sel) sel.remove();
   return L;
@@ -2813,6 +2836,7 @@ const HM_IC = {
   settle: '<svg viewBox="0 0 48 48"><ellipse cx="20" cy="12" rx="13" ry="5"/><path d="M7 12v20c0 3 6 5 13 5M33 12v6"/><path d="M7 22c0 3 6 5 13 5"/><circle cx="33" cy="32" r="10" class="f"/><path d="M28 28l2.5 9 2.5-7 2.5 7 2.5-9M27 31.5h12" class="w"/></svg>',
   consult: '<svg viewBox="0 0 48 48"><path d="M9 27v-4a15 15 0 0 1 30 0v4"/><rect x="6" y="25" width="8" height="12" rx="3"/><rect x="34" y="25" width="8" height="12" rx="3"/><path d="M38 37c0 4-4 6-10 6"/><rect x="21" y="40" width="8" height="5" rx="2.5" class="f"/></svg>',
   todo: '<svg viewBox="0 0 48 48"><rect x="7" y="10" width="34" height="31" rx="5"/><path d="M7 19h34M16 6v8M32 6v8"/><path d="M17 30l5 5 9-10"/></svg>',
+  conv: '<svg viewBox="0 0 48 48"><path d="M9 5h16l7 7v12"/><path d="M9 5v30h10"/><rect x="24" y="26" width="18" height="16" rx="3" class="f"/><path d="M28 34h10M34 30l4 4-4 4" class="w"/></svg>',
   sum: '<svg viewBox="0 0 48 48"><path d="M9 40V30M19 40V24M29 40V27M39 40V16"/><path d="M8 24l11-9 9 5 12-11"/><path d="M33 9h7v7"/></svg>'
 };
 async function enterHome() {
@@ -2825,6 +2849,98 @@ async function enterHome() {
   $('homePane').classList.remove('hidden');
   navSync();
   if (!TD.off) todoCount();
+}
+// ---------- 개통서류 파일변환: 이미지 → PDF, PDF → 이미지. 이 기기(브라우저) 안에서만 변환, 어디로도 보내지 않음 ----------
+const CV = { on: false, mode: '', imgs: [], pages: [], pdfName: '', busy: false };
+async function enterConv() {
+  if (CV.on) { navSync(); return; }
+  if (ST.on) { if (!sDiscardOk()) return; leaveSettle(true); }
+  if (HM.on) leaveHome();
+  leaveDocs(); leaveSummary(); leaveTodo();
+  leaveCafe(); S.ch = 'all'; S.sel = null; document.body.classList.remove('chat'); render();
+  CV.on = true;
+  ['channels', 'listPane', 'chatPane', 'cafePane'].forEach(id => $(id).classList.add('hidden'));
+  $('convPane').classList.remove('hidden');
+  cvRender(); navSync();
+}
+function leaveConv() {
+  if (!CV.on) return;
+  CV.on = false; $('convPane').classList.add('hidden');
+  ['channels', 'listPane', 'chatPane'].forEach(id => $(id).classList.remove('hidden'));
+  render();
+}
+function cvToday() { const d = new Date(); return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()); }
+function cvRender() {
+  const m = CV.mode;
+  let h = `<div class="cvIn"><h2>📄 개통서류 파일변환</h2>
+    <div class="cvMode"><button type="button" data-cv-mode="img"${m === 'img' ? ' class="on"' : ''}>🖼 → 📄 이미지를 PDF로<small>사진 여러 장을 한 PDF로</small></button>
+    <button type="button" data-cv-mode="pdf"${m === 'pdf' ? ' class="on"' : ''}>📄 → 🖼 PDF를 이미지로<small>쪽마다 사진(JPG)으로</small></button></div>`;
+  if (m === 'img') {
+    h += `<div class="cvSrc"><button type="button" data-cv-src="cam">📷 사진 찍기</button><button type="button" class="g" data-cv-src="album">🖼 앨범에서 선택</button></div>`;
+    if (CV.imgs.length) {
+      h += `<div class="cvList">${CV.imgs.map((x, i) => `<div class="cvItem"><img src="${x.url}" alt="${i + 1}쪽"><div class="r"><b>${i + 1}쪽</b><span><button type="button" data-cv-mv="${i}" data-d="-1" ${i ? '' : 'disabled'} aria-label="앞으로">◀</button> <button type="button" data-cv-mv="${i}" data-d="1" ${i < CV.imgs.length - 1 ? '' : 'disabled'} aria-label="뒤로">▶</button> <button type="button" data-cv-del="${i}" aria-label="빼기">✕</button></span></div></div>`).join('')}</div>
+      <div class="cvAct"><label>파일 이름 <input id="cvName" value="${esc(CV.name || '개통서류_' + cvToday())}" style="width:200px"></label>
+      <button class="primary" type="button" data-cv-go="pdf"${CV.busy ? ' disabled' : ''}>PDF로 저장 (${CV.imgs.length}쪽)</button><button class="ghost" type="button" data-cv-clear="1">모두 비우기</button></div>`;
+    } else h += '<div class="cvNote">사진을 찍거나 고르면 여기에 쪽 순서대로 쌓입니다. 사진 찍기는 여러 번 눌러 한 장씩 더할 수 있어요.</div>';
+  } else if (m === 'pdf') {
+    h += `<div class="cvSrc"><button type="button" data-cv-src="pdf">📁 PDF 파일 선택</button></div><div class="cvNote">PDF는 사진으로 찍을 수 없어서 파일에서 고릅니다 (카톡·다운로드 폴더 등).</div>`;
+    if (CV.pages.length) h += `<div class="cvList">${CV.pages.map((x, i) => `<div class="cvItem"><img src="${x.url}" alt="${i + 1}쪽"><div class="r"><b>${i + 1}쪽</b><button type="button" data-cv-one="${i}">저장</button></div></div>`).join('')}</div>
+      <div class="cvAct"><button class="primary" type="button" data-cv-go="img">이미지 ${CV.pages.length}장 모두 저장</button><button class="ghost" type="button" data-cv-clear="1">비우기</button></div>`;
+  } else h += '<div class="cvNote">위에서 하나를 고르세요.</div>';
+  h += '<div class="cvNote">변환은 이 기기 안에서만 합니다. 사진·PDF를 서버나 다른 곳으로 보내지 않습니다.</div></div>';
+  $('convPane').innerHTML = h;
+}
+async function cvAddImgs(files) {
+  for (const f of files) if (/^image\//.test(f.type) || /\.(jpe?g|png|heic|webp)$/i.test(f.name)) CV.imgs.push({ f, url: URL.createObjectURL(f) });
+  cvRender();
+}
+let pdfjsP = null;
+function loadPdfjs() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  return pdfjsP || (pdfjsP = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'vendor/pdfjs/pdf.min.js'; sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js'; ok(window.pdfjsLib); }; sc.onerror = () => { pdfjsP = null; no(new Error('PDF 읽기 도구를 불러오지 못했습니다')); }; document.head.appendChild(sc); }));
+}
+async function pdfToJpegs(buf, onPage) { // 쪽마다 가로세로 최대 2000px JPEG
+  const lib = await loadPdfjs(), doc = await lib.getDocument({ data: buf }).promise, out = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const pg = await doc.getPage(i), v1 = pg.getViewport({ scale: 1 }), sc = Math.min(3, 2000 / Math.max(v1.width, v1.height)), vp = pg.getViewport({ scale: sc });
+    const cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+    const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height);
+    await pg.render({ canvasContext: x, viewport: vp }).promise;
+    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.9)); out.push(blob); if (onPage) onPage(i, doc.numPages);
+  }
+  return out;
+}
+async function saveFiles(files) { // 휴대폰·태블릿은 공유 창(한 번에), 컴퓨터는 내려받기
+  try { if (navigator.canShare && navigator.canShare({ files }) && /Android|iPhone|iPad/i.test(navigator.userAgent)) { await navigator.share({ files }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  for (const f of files) { const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); await new Promise(r => setTimeout(r, 300)); }
+}
+function cvBind() {
+  const pane = $('convPane');
+  pane.addEventListener('click', async (e) => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.cvMode) { CV.mode = t.dataset.cvMode; cvRender(); return; }
+    if (t.dataset.cvSrc) { const id = { cam: 'cvCam', album: 'cvAlbum', pdf: 'cvPdf' }[t.dataset.cvSrc]; $(id).value = ''; $(id).click(); return; }
+    if (t.dataset.cvMv != null) { const i = Number(t.dataset.cvMv), j = i + Number(t.dataset.d); [CV.imgs[i], CV.imgs[j]] = [CV.imgs[j], CV.imgs[i]]; cvRender(); return; }
+    if (t.dataset.cvDel != null) { const [x] = CV.imgs.splice(Number(t.dataset.cvDel), 1); URL.revokeObjectURL(x.url); cvRender(); return; }
+    if (t.dataset.cvClear) { (CV.mode === 'img' ? CV.imgs : CV.pages).forEach(x => URL.revokeObjectURL(x.url)); if (CV.mode === 'img') CV.imgs = []; else CV.pages = []; cvRender(); return; }
+    if (t.dataset.cvGo === 'pdf') { CV.name = (($('cvName') || {}).value || '').trim() || '개통서류_' + cvToday(); const nm = CV.name.replace(/\.pdf$/i, '') + '.pdf'; CV.busy = true; cvRender(); await photosToPdf(CV.imgs.map(x => x.f), nm); CV.busy = false; cvRender(); return; }
+    if (t.dataset.cvGo === 'img') { await saveFiles(CV.pages.map(x => x.file)); return; }
+    if (t.dataset.cvOne != null) { await saveFiles([CV.pages[Number(t.dataset.cvOne)].file]); return; }
+  });
+  pane.addEventListener('input', (e) => { if (e.target.id === 'cvName') CV.name = e.target.value; });
+  $('cvCam').addEventListener('change', (e) => cvAddImgs([...e.target.files]));
+  $('cvAlbum').addEventListener('change', (e) => cvAddImgs([...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true }))));
+  $('cvPdf').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    CV.pages.forEach(x => URL.revokeObjectURL(x.url)); CV.pages = [];
+    const base = f.name.replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|]/g, '_');
+    toast('PDF를 이미지로 바꾸는 중…');
+    try { const L = await pdfToJpegs(await f.arrayBuffer(), (i, n) => toast(`PDF를 이미지로 바꾸는 중… ${i}/${n}쪽`));
+      CV.pages = L.map((b, i) => { const file = new File([b], `${base}_${i + 1}.jpg`, { type: 'image/jpeg' }); return { file, url: URL.createObjectURL(b) }; });
+      toast(`${L.length}쪽을 이미지로 바꿨습니다. [저장]을 누르세요.`); }
+    catch (er) { toast('PDF를 읽지 못했습니다: ' + (er.message || er)); }
+    cvRender();
+  });
 }
 function leaveHome() {
   if (!HM.on) return;
@@ -2840,7 +2956,7 @@ function renderHome(show) {
   const chips = [['inbox', '고객문의 안 읽음', unread]];
   if (show.todo) chips.push(['todo', '오늘 연락할 고객', contact]);
   if (show.todo && show.sum) chips.push(['todo', '페이백 입금요청', payreq]);
-  const tiles = [['inbox', '문의함', unread], ['consult', '고객상담', 0], ['new', '신규 개통 등록', 0], ['docs', '개통건 조회', 0], ['settle', '정산서 보기', 0], ['todo', '오늘의 할일', TD.count || 0], ['sum', '실적조회', 0]].filter(([k]) => show[k]);
+  const tiles = [['inbox', '문의함', unread], ['consult', '고객상담', 0], ['new', '신규 개통 등록', 0], ['conv', '개통서류 파일변환', 0], ['docs', '개통건 조회', 0], ['settle', '정산서 보기', 0], ['todo', '오늘의 할일', TD.count || 0], ['sum', '실적조회', 0]].filter(([k]) => show[k]);
   $('homePane').innerHTML = `<div class="hmIn">
     <div class="hmBar"><span class="hmT">${HM_IC.todo}오늘의 할일</span>${chips.map(([k, t, n]) => `<button type="button" class="hmChip${n ? ' has' : ''}" data-go="${k}">${esc(t)} <b>${n}건</b></button>`).join('')}</div>
     <div class="hmGrid">${tiles.map(([k, t, n]) => `<button type="button" class="hmTile" data-go="${k}"><span class="hmIc">${HM_IC[k]}${n ? `<i>${n > 99 ? '99+' : n}</i>` : ''}</span><b>${esc(t)}</b></button>`).join('')}</div></div>`;
@@ -2874,14 +2990,14 @@ function leaveConsult() {
   render();
 }
 // ---------- 왼쪽 메뉴: 눌러도 사라지지 않고, 지금 보고 있는 메뉴만 파랗게 표시 ----------
-const NAVS = [['home', '🏠', '홈', '홈'], ['inbox', '💬', '문의함', '문의함'], ['consult', '🎧', '고객상담', '상담'], ['new', '➕', '신규 개통 등록', '신규개통'], ['docs', '🔍', '개통건 조회', '개통조회'], ['settle', '🧾', '정산서 보기', '정산서'], ['todo', '✅', '오늘의 할일', '할일'], ['sum', '📊', '실적조회', '실적']];
-function navNow() { return CO.on ? 'consult' : HM.on ? 'home' : TD.on ? 'todo' : SM.on ? 'sum' : DC.on ? 'docs' : ST.on ? (document.body.classList.contains('ssheet') ? 'settle' : 'new') : 'inbox'; }
+const NAVS = [['home', '🏠', '홈', '홈'], ['inbox', '💬', '문의함', '문의함'], ['consult', '🎧', '고객상담', '상담'], ['new', '➕', '신규 개통 등록', '신규개통'], ['conv', '📄', '개통서류 파일변환', '파일변환'], ['docs', '🔍', '개통건 조회', '개통조회'], ['settle', '🧾', '정산서 보기', '정산서'], ['todo', '✅', '오늘의 할일', '할일'], ['sum', '📊', '실적조회', '실적']];
+function navNow() { return CO.on ? 'consult' : CV.on ? 'conv' : HM.on ? 'home' : TD.on ? 'todo' : SM.on ? 'sum' : DC.on ? 'docs' : ST.on ? (document.body.classList.contains('ssheet') ? 'settle' : 'new') : 'inbox'; }
 function navSync() {
   const staff = !$('docBtn').classList.contains('hidden');   // 대표·직원 (업무폰 앱 계정이 아님)
   const boss = !$('sumBtn').classList.contains('hidden');    // 대표·매장관리자
   if (staff && TD.count === null && !TD.off && !navSync.asked && S.store) { navSync.asked = true; todoCount(); } // 처음 한 번 할일 건수를 받아 옴
   if (staff && S.store && !navSync.homed) { navSync.homed = true; if (navNow() === 'inbox' && !S.sel) { enterHome(); return; } } // 처음 들어오면 홈 화면
-  const show = { home: staff, consult: staff, inbox: true, new: staff, docs: staff, settle: staff, todo: staff && !TD.off && TD.count !== null, sum: boss }, now = navNow();
+  const show = { home: staff, consult: staff, inbox: true, new: staff, conv: staff, docs: staff, settle: staff, todo: staff && !TD.off && TD.count !== null, sum: boss }, now = navNow();
   $('nav').innerHTML = NAVS.filter(([k]) => show[k]).map(([k, ic, t, ts]) =>
     `<button type="button" class="nav${k === now ? ' on' : ''}" data-nav="${k}"${k === now ? ' aria-current="page"' : ''}><span class="ic">${ic}</span><span class="tl">${t}</span><span class="ts">${ts}</span>${k === 'todo' && TD.count ? `<span class="nb">${TD.count}</span>` : ''}</button>`).join('');
   if (HM.on) renderHome(show);
@@ -2895,6 +3011,8 @@ async function navGo(k, pop) {
   if (now !== before) history.pushState({ wk: now }, '');
 }
 async function navGo2(k) {
+  if (k !== 'conv') leaveConv();
+  if (k === 'conv') { leaveConsult(); await enterConv(); return; }
   if (k === 'home') { leaveConsult(); await enterHome(); return; }
   if (HM.on) leaveHome();
   if (k === 'consult') { enterConsult(); return; }
@@ -3046,7 +3164,7 @@ function initSettle() {
 }
 try { initSettle(); } catch (e) { console.warn('정산 메뉴를 준비하지 못했습니다', e); }
 try { initDocs(); } catch (e) { console.warn('서류조회 메뉴를 준비하지 못했습니다', e); }
-try { pdfBind(); } catch (e) { console.warn('PDF 단추 준비 실패', e); }
+try { pdfBind(); cvBind(); } catch (e) { console.warn('PDF 단추 준비 실패', e); }
 try { initSummary(); } catch (e) { console.warn('요약 메뉴를 준비하지 못했습니다', e); }
 try { initImport(); } catch (e) { console.warn('가져오기 화면을 준비하지 못했습니다', e); }
 try { initTodo(); } catch (e) { console.warn('할일 메뉴를 준비하지 못했습니다', e); }
