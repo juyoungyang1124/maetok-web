@@ -854,7 +854,8 @@ const LG_MORE_SUP={l600:[414,402,390,373,350,175,0],l700:[414,402,390,373,350,17
 const LG_K18=['130','115','105','95','85','75','70','68','66','63','61','59','55','47','37','33','29','28'];
 const LG_TYPE={
  'IP17_256GB':{'기기변경':[450,450,450,450,450,400,375,365,355,339,329,319,299,259,208,188,168,0],'번호이동':[550,550,550,550,550,488,457,444,432,413,401,389,364,314,252,227,202,0],'신규':[450,450,450,450,450,400,375,365,355,339,329,319,299,259,208,188,168,0]},
- 'LG_MOONER2':{/* U+키즈폰 무너에디션2 SM-A175N-M2, U+샵 2026-12-21 */'기기변경':[274,274,274,274,274,265,260,258,256,253,251,250,246,238,229,225,221,217],'번호이동':[274,274,274,274,274,265,260,258,256,253,251,250,246,238,229,225,221,217],'신규':[369,369,369,369,369,369,369,369,369,369,369,369,369,369,369,369,369,363]},
+ 'LG_MOONER2':{/* U+키즈폰 무너에디션2 SM-A175N-M2, U+ 공식 지원금 조회 2026-12-23 공시 */'기기변경':[89,89,89,89,89,80,75,73,71,69,67,65,61,54,45,41,37,36],'번호이동':[369,369,369,369,369,369,369,369,369,369,369,369,369,369,369,369,369,363],'신규':[369,369,369,369,369,369,369,369,369,369,369,369,369,369,369,369,369,363]},
+ 'LG_MOONER3':{/* U+키즈폰 무너 에디션3 SM-A175N-M3 (12/23 출시, 출고가 352,000), U+ 공식 지원금 조회 2026-12-23 공시 */'기기변경':[72,72,72,72,72,65,61,60,58,56,55,53,50,45,37,34,32,31],'번호이동':[352,352,352,352,352,352,352,352,352,352,352,352,352,352,352,352,352,346],'신규':[352,352,352,352,352,352,352,352,352,352,352,352,352,352,352,352,352,346]},
  'IP_AIR_256GB':{'기기변경':[450,450,450,450,450,400,375,365,355,339,329,319,299,259,208,188,168,0],'번호이동':[450,450,450,450,550,400,375,365,355,339,401,319,299,314,208,188,202,0],'신규':[450,450,450,450,450,400,375,365,355,339,329,319,299,259,208,188,168,0]}};
 const KT_K11=['130','110','90','80','69','61','55','50','45','37','33'];
 const KT_TYPE={/* KT닷컴 2026-12-17 */
@@ -1088,6 +1089,7 @@ if(db.ageVer!==AGE_VER){['SK','KT','LG'].forEach(c=>(db[c]||[]).forEach(m=>addAg
 add('SK','ZEM폰 포켓몬 파이리 에디션 (A18)','SK_ZEM_A18',451000,'SM-A185N');{const z=db.SK.find(m=>m.code==='SK_ZEM_A18'),a=db.SK.find(m=>m.code==='SM-A185N');if(z&&z.est){z.g=a?JSON.parse(JSON.stringify(a.g)):{'55':293400};delete z.est}}
  add('KT','산리오캐릭터즈 키즈폰 (A18)','KT_SANRIO_A18',425700,'SM-A185N');
  add('LG','U+키즈폰 무너 에디션2 (A17)','LG_MOONER2',369500,null);
+ add('LG','U+키즈폰 무너 에디션3 (A17)','LG_MOONER3',352000,null);
  /* 12/21 갤럭시 S26 NEW·일반 3사 맞춤 (SK T다이렉트샵·LG U+샵 공시 12/21 확인. KT NEW는 KT닷컴에 안 나와서 임시값) */
  {const F=(c,code)=>db[c].find(m=>m.code===code),cp=o=>JSON.parse(JSON.stringify(o));
   const fixG=(c,code,from)=>{const m=F(c,code),f=F(c,from);if(m&&f){m.g=cp(f.g);delete m.est}};
@@ -1098,7 +1100,8 @@ add('SK','ZEM폰 포켓몬 파이리 에디션 (A18)','SK_ZEM_A18',451000,'SM-A1
   [['갤럭시 S26 256 (NEW)','SM-S942N_NEW',1403600,'SM-S942N'],['갤럭시 S26 512 (NEW)','SM-S942N_512G_NEW',1656600,'SM-S942N'],['갤럭시 S26+ 256 (NEW)','SM-S947N_NEW',1601600,'SM-S947N'],['갤럭시 S26+ 512 (NEW)','SM-S947N_512G_NEW',1854600,'SM-S947N'],['갤럭시 S26 울트라 256 (NEW)','SM-S948N_NEW',1947000,'SM-S948N'],['갤럭시 S26 울트라 512 (NEW)','SM-S948N_512G_NEW',2200000,'SM-S948N']].forEach(([n,code,p,from])=>{
    if(F('KT',code))return;addC('KT',n,code,p,from,from,true);const m=F('KT',code);if(m)Object.keys(m.g).forEach(k=>{const v=m.g[k];m.g[k]=v>=600000?750000:Math.round(v*1.25/1000)*1000})});
   try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
- {const z=db.LG.find(m=>m.code==='LG_MOONER2');if(z&&(z.est||z.p===319000)){z.p=369500;z.g=Object.fromEntries(LG_K18.map((k,i)=>[k,LG_TYPE.LG_MOONER2['기기변경'][i]*1000]));delete z.est;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}}
+ /* 무너2·무너3: 기본 공시 = 기기변경 값 (12/23 공시). 예전에 저장된 값도 새 값으로 */
+ [['LG_MOONER2',369500],['LG_MOONER3',352000]].forEach(([cd,pr])=>{const z=db.LG.find(m=>m.code===cd);if(!z)return;const g=Object.fromEntries(LG_K18.map((k,i)=>[k,LG_TYPE[cd]['기기변경'][i]*1000]));if(z.est||z.p!==pr||JSON.stringify(z.g)!==JSON.stringify(g)){z.p=pr;z.g=g;delete z.est;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}});
  ['SK','KT','LG'].forEach(c=>db[c].forEach(m=>{if(m.n==='갤럭시 Z 폴드8 256')m.n='갤럭시 Z 폴드8 와이드 256';if(m.n==='갤럭시 Z 폴드8 512')m.n='갤럭시 Z 폴드8 와이드 512'}));
  {const k=db.KT.find(m=>m.code==='IP17_256GB');if(k&&k.p===1287000)k.p=1452000}
  try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
@@ -1308,7 +1311,7 @@ function renderSaved(){const q=($('sq').value||'').trim();const list=savedList.m
 function render(){renderForm();renderIns();renderAdds();renderSpCond();renderResult();renderCross();renderSaved();renderGrid();renderSteps()}
 function goStep(n){st.step=n;$(n===2?'s2':'s3').scrollIntoView({behavior:'smooth',block:'start'})}
 function renderSteps(){const m=db[st.c][st.m];$('sum2').textContent=m?st.c+' · '+m.n+(m.colors&&m.colors[st.col]?' · '+m.colors[st.col].name:''):'';{const c=m&&m.colors&&m.colors[st.col];const im=c?mainOf(m,c):'';$('dthumb').innerHTML=im?`<img alt="" src="${esc(im)}">`:''}try{const r=calc();$('sum3').textContent=won(r.inst+r.fee)}catch(e){}}
-const MNO_X={SK_ZEM_A18:'185',KT_SANRIO_A18:'185',LG_MOONER2:'175'};
+const MNO_X={SK_ZEM_A18:'185',KT_SANRIO_A18:'185',LG_MOONER2:'175',LG_MOONER3:'175'};
 const mno=m=>{const c=String(m.code||'');if(MNO_X[c.replace(/_.*?$/,'')]||MNO_X[c])return MNO_X[c];let r=c.match(/^SM-[A-Z](\d{3,4})/);if(r)return r[1];r=c.match(/^[A-Z]{2}-([A-Z]\d{3})/);return r?r[1]:''};
 const CAP_RE=/\s(64|128|256|512|1TB|1T|2TB|2T)(GB)?(?=\s|$)/i;
 const capOf=m=>{const r=m.n.match(CAP_RE);return r?r[1].toUpperCase().replace(/^1T$/,'1TB').replace(/^2T$/,'2TB'):''};
@@ -1316,7 +1319,7 @@ const baseName=m=>m.n.replace(CAP_RE,'').replace(/\s+/g,' ').trim();
 const capRank=c=>c.endsWith('TB')?parseFloat(c)*1024:+c||0;
 const sameGroup=i=>{const L=db[st.c],k=baseName(L[i]);return L.map((m,j)=>[m,j]).filter(([m])=>baseName(m)===k).sort((x,y)=>capRank(capOf(x[0]))-capRank(capOf(y[0]))||x[0].p-y[0].p)};
 /* 모델은 출시일 최신이 왼쪽(위)부터. 사양표 출시월, 없으면 아래 표, 모르면 맨 뒤 */
-const REL_X={LG_MOONER2:'2026.1','SM-S947N_NEW':'2026.12','SM-S947N_512G_NEW':'2026.12','SM-S948N_NEW':'2026.12','SM-S948N_512G_NEW':'2026.12'};
+const REL_X={LG_MOONER2:'2026.1',LG_MOONER3:'2026.12','SM-S947N_NEW':'2026.12','SM-S947N_512G_NEW':'2026.12','SM-S948N_NEW':'2026.12','SM-S948N_512G_NEW':'2026.12'};
 const relOf=m=>{const r=REL_X[m.code]||((specOf(m.n)||{}).rel)||'';const x=String(r).match(/(\d{4})\.(\d{1,2})/);return x?+x[1]*100+ +x[2]:0};
 const modelOrder=c=>db[c].map((m,i)=>[relOf(m),i,m.p||0]).sort((a,b)=>b[0]-a[0]||b[2]-a[2]||a[1]-b[1]).map(x=>x[1]);
 function renderGrid(){const q=($('mq').value||'').replace(/\s/g,'').toLowerCase();const L=db[st.c],seen=new Set();
