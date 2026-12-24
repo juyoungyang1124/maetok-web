@@ -131,6 +131,17 @@ select,#consult input:not([type=range]){box-sizing:border-box;width:100%;min-hei
 #qt{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
 #qt.on{display:flex}
 #bf{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:70}#bf[hidden]{display:none}
+#bf .dgw{max-height:92vh;display:flex;flex-direction:column}#bfL{overflow:auto;min-height:0}
+.bfc{display:flex;gap:6px;margin:8px 0}.bfc button{flex:1;min-height:42px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-weight:800;font-size:15px;cursor:pointer}.bfc button.on{background:#111827;color:#fff;border-color:#111827}
+.bfs{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;margin-bottom:8px}
+.bfg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.bfg button{border:1px solid #cbd5e1;background:#f8fafc;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}.bfg button.on{background:#2563eb;color:#fff;border-color:#2563eb}
+.bfi{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px solid #eef0f4;cursor:pointer;font-size:14px}.bfi:hover{background:#f1f5ff}.bfi small{color:#6b7280;white-space:nowrap}.bfi i{font-style:normal;color:#6b7280;font-size:12px}
+.bfd{padding:4px 2px}.bfd h4{margin:6px 0;font-size:16px}.bfn{background:#FFF7E6;border:1px solid #F59E0B;border-radius:10px;padding:8px 10px;font-size:13px;margin:6px 0}
+.bfp{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid #eef0f4;font-size:14px}.bfp input{width:20px;height:20px}
+.bfa{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.bfa button{min-height:46px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-weight:700;font-size:15px;padding:0 16px;cursor:pointer}.bfa .ok{background:#2563eb;color:#fff;border-color:#2563eb;flex:1}
+#pv{position:fixed;inset:0;background:#374151;z-index:90;display:flex;flex-direction:column}#pv[hidden]{display:none}
+#pv .pvh{display:flex;gap:8px;align-items:center;padding:10px 12px;background:#111827;color:#fff}#pv .pvh b{flex:1;font-size:16px}#pv .pvh button{min-height:46px;border-radius:10px;border:0;font-size:16px;font-weight:800;padding:0 18px;cursor:pointer}#pv .pvh .ok{background:#2563eb;color:#fff}
+#pvB{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;align-items:center;gap:14px}#pvB img{width:min(820px,100%);background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.4)}#pvB .pn{color:#d1d5db;font-size:13px;margin-bottom:-8px}
 #sv{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:75}#sv[hidden]{display:none}
 #sv .svb{background:#fff;border-radius:16px;padding:20px;width:min(440px,94vw);display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 #sv b{font-size:19px}#sv input{font-size:20px;padding:14px;border:2px solid #2563eb;border-radius:10px;width:100%;box-sizing:border-box}
@@ -508,7 +519,8 @@ td input.nm{text-align:start}
 <button type="button" class="pkb" data-pk="none">🧾 상담 내역서만</button>
 <div class="dgn" id="pkN"></div></div></div>
 <div id="sv" role="dialog" aria-label="상담 저장" hidden><div class="svb"><b>고객명 또는 전화번호를 입력하세요</b><input id="svIn" placeholder="예: 김○○ / 010-1234-5678" autocomplete="off" enterkeyhint="done"><div class="svr"><button type="button" id="svNo">취소</button><button type="button" class="ok" id="svOk">저장</button></div></div></div>
-<div id="bf" role="dialog" aria-label="빈 서식지 인쇄" hidden><div class="dgw" style="width:min(560px,96vw)"><div class="dgh"><b>빈 서식지</b><span>아무것도 채우지 않은 통신사 서식지 앞장을 인쇄합니다.</span><button type="button" id="bfX" aria-label="닫기">✕</button></div><div id="bfL"></div></div></div>
+<div id="pv" role="dialog" aria-label="인쇄 미리보기" hidden><div class="pvh"><b id="pvT">미리보기</b><button type="button" id="pvX">닫기</button><button type="button" class="ok" id="pvGo">🖨 인쇄</button></div><div id="pvB"></div></div>
+<div id="bf" role="dialog" aria-label="빈 서식지 인쇄" hidden><div class="dgw" style="width:min(640px,96vw)"><div class="dgh"><b>빈 서식지</b><span>통신사 → 업무 → 서식을 고르면 미리보기 뒤 인쇄합니다.</span><button type="button" id="bfX" aria-label="닫기">✕</button></div><div id="bfL"></div></div></div>
 <div id="dg" role="dialog" aria-label="데이터 전송 가이드" hidden><div class="dgw"><div class="dgh"><b>데이터 전송 가이드</b><span>손님께 드릴 가이드를 골라 [인쇄]를 누르세요. 미리 뽑아 두셔도 됩니다.</span><button type="button" id="dgX" aria-label="닫기">✕</button></div><div id="dgL"></div><div class="dgn">제로노트 데이터전송 가이드 (2024) · 기종·앱 화면이 바뀌었을 수 있어요</div></div></div>
 <div id="qt" role="dialog" aria-modal="true" aria-label="손님용 견적"><div class="qc" id="qc"></div></div>
 <section id="wired">
@@ -1548,23 +1560,43 @@ function wkPrintVia(bodyCls,wrapHTML,title){const B=wkBridge();if(!B||!B.printHt
  const html=`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=794"><style>${css}</style><style>html,body{background:#fff!important;color:#111!important;margin:0}</style></head><body class="${bodyCls}">${wrapHTML}</body></html>`;
  try{const r=JSON.parse(B.printHtml(html,title||'따르릉워크온')||'{}');return !!r.ok}catch(e){return false}}
 
-/* 빈 서식지 인쇄: 상담 내용 없이 서식지 앞장 그림만 */
-const BLANK=[['SKT','신규·번호이동 (이동전화 신규계약서)','sk_new'],['SKT','기기변경 (단말기/USIM 변경 신청서)','sk_chg'],['KT','무선 신청서','kt'],['LG U+','가입신청서','lg']];
-$('t-blank').onclick=()=>{$('bfL').innerHTML=BLANK.map(([c,n,k])=>`<div class="dgr"><span><b style="color:#1F5BD6">${c}</b> ${esc(n)}</span><button type="button" data-bf="${k}">🖨 성인</button><button type="button" data-bf="${k}_y">🖨 청소년</button></div>`).join('');$('bf').hidden=false};
+/* 인쇄 미리보기: 그림 쪽들을 먼저 보여 주고 [인쇄]를 누르면 실제 인쇄 */
+function wkPrintImgs(srcs,title){let gp=$('gp');if(!gp){gp=document.createElement('div');gp.id='gp';document.body.appendChild(gp)}gp.innerHTML=srcs.map(u=>`<img src="${u}" alt="">`).join('');
+ const abs=srcs.map(u=>new URL(u,location.href).href);
+ if(wkPrintVia('gprint',`<div id="gp">${abs.map(u=>`<img src="${u}" alt="">`).join('')}</div>`,title))return;
+ Promise.all([...gp.querySelectorAll('img')].map(im=>im.complete?1:new Promise(ok=>{im.onload=im.onerror=ok}))).then(()=>{document.body.classList.add('gprint');window.print();setTimeout(()=>document.body.classList.remove('gprint'),500)})}
+function wkPreview(srcs,title){$('pvT').textContent=`${title} · ${srcs.length}쪽 미리보기`;$('pvB').innerHTML=srcs.map((u,i)=>`<div class="pn">${i+1} / ${srcs.length}쪽</div><img src="${u}" alt="${i+1}쪽" loading="${i<2?'eager':'lazy'}">`).join('');$('pv').hidden=false;$('pvB').scrollTop=0;$('pvGo').onclick=()=>wkPrintImgs(srcs,title)}
+$('pvX').onclick=()=>{$('pv').hidden=true;$('pvB').innerHTML=''};
+/* 빈 서식지: 제로노트 빈 서식지(통신사 → 업무 → 서식 → 쪽). forms/catalog.json = {통신사:[[업무,[[서식,필요서류,[[번호,쪽이름]]]]]]} */
+const BF={cat:null,c:'SKT',g:0,q:'',sel:null};
+async function bfLoad(){if(BF.cat)return BF.cat;const r=await fetch('forms/catalog.json?v=20261224');BF.cat=await r.json();return BF.cat}
+function bfRender(){const C=BF.cat;if(!C){$('bfL').innerHTML='<div class="bfn">서식 목록을 불러오는 중…</div>';return}
+ const G=C[BF.c]||[];let h=`<div class="bfc">${Object.keys(C).map(c=>`<button type="button" data-bfc="${c}"${c===BF.c?' class="on"':''}>${c}</button>`).join('')}</div>`;
+ if(BF.sel){const [g1,f]=BF.sel;h+=`<div class="bfd"><button type="button" class="bfback" data-bfback="1" style="border:0;background:none;color:#2563eb;font-size:14px;cursor:pointer;padding:4px 0">← 목록으로</button><h4>${esc(BF.c)} · ${esc(f[0])}</h4>${f[1]?`<div class="bfn"><b>필요서류</b> ${esc(f[1])}</div>`:''}
+  <div>${f[2].map(([id,n],i)=>`<label class="bfp"><input type="checkbox" data-bfp="${id}" checked> ${i+1}. ${esc(n)}</label>`).join('')}</div>
+  <div class="bfa"><button type="button" data-bfall="1">전체 선택/해제</button><button type="button" class="ok" data-bfgo="1">미리보기 · 인쇄</button></div></div>`}
+ else{const q=BF.q.trim().toLowerCase();h+=`<input class="bfs" id="bfQ" placeholder="서식 찾기 (예: 명의변경, 해지, 위임장)" value="${esc(BF.q)}">`;
+  if(!q)h+=`<div class="bfg">${G.map(([n],i)=>`<button type="button" data-bfg="${i}"${i===BF.g?' class="on"':''}>${esc(n)}</button>`).join('')}</div>`;
+  const L=[];G.forEach(([g1,fs],gi)=>{if(!q&&gi!==BF.g)return;fs.forEach((f,fi)=>{if(q&&!(f[0]+' '+g1+' '+f[2].map(x=>x[1]).join(' ')).toLowerCase().includes(q))return;L.push([gi,fi,g1,f])})});
+  h+=L.length?L.map(([gi,fi,g1,f])=>`<div class="bfi" data-bfi="${gi},${fi}"><span>${esc(f[0])}${q?` <i>${esc(g1)}</i>`:''}</span><small>${f[2].length}쪽 ›</small></div>`).join(''):'<div class="bfn">찾는 서식이 없습니다.</div>'}
+ $('bfL').innerHTML=h}
+$('t-blank').onclick=()=>{$('bf').hidden=false;bfRender();bfLoad().then(bfRender).catch(()=>{$('bfL').innerHTML='<div class="bfn">서식 목록을 불러오지 못했습니다. 새로고침 후 다시 해 주세요.</div>'})};
 $('bfX').onclick=()=>$('bf').hidden=true;
-$('bf').onclick=e=>{if(e.target.id==='bf'){$('bf').hidden=true;return}const b=e.target.closest('[data-bf]');if(!b)return;
- let gp=$('gp');if(!gp){gp=document.createElement('div');gp.id='gp';document.body.appendChild(gp)}gp.innerHTML=`<img src="forms/${b.dataset.bf}.jpg" alt="">`;
- if(wkPrintVia('gprint',`<div id="gp">${gp.innerHTML}</div>`,'빈서식지'))return;
- const im=gp.querySelector('img');(im.complete?Promise.resolve():new Promise(ok=>{im.onload=im.onerror=ok})).then(()=>{document.body.classList.add('gprint');window.print();setTimeout(()=>document.body.classList.remove('gprint'),500)})};
+$('bf').addEventListener('input',e=>{if(e.target.id==='bfQ'){BF.q=e.target.value;const p=e.target.selectionStart;bfRender();const n=$('bfQ');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(_){}}}});
+$('bf').onclick=e=>{if(e.target.id==='bf'){$('bf').hidden=true;return}const t=e.target.closest('[data-bfc],[data-bfg],[data-bfi],[data-bfback],[data-bfall],[data-bfgo]');if(!t)return;
+ if(t.dataset.bfc){BF.c=t.dataset.bfc;BF.g=0;BF.sel=null;bfRender();return}
+ if(t.dataset.bfg!=null){BF.g=+t.dataset.bfg;bfRender();return}
+ if(t.dataset.bfi){const [gi,fi]=t.dataset.bfi.split(',').map(Number),G=BF.cat[BF.c];BF.sel=[G[gi][0],G[gi][1][fi]];bfRender();$('bfL').scrollTop=0;return}
+ if(t.dataset.bfback){BF.sel=null;bfRender();return}
+ if(t.dataset.bfall){const B=[...$('bfL').querySelectorAll('[data-bfp]')],on=B.every(x=>x.checked);B.forEach(x=>x.checked=!on);return}
+ if(t.dataset.bfgo){const ids=[...$('bfL').querySelectorAll('[data-bfp]:checked')].map(x=>x.dataset.bfp);if(!ids.length){alert('인쇄할 쪽을 하나 이상 골라 주세요.');return}wkPreview(ids.map(i=>`forms/x/${i}.jpg`),BF.sel[1][0])}};
 let GD=null;
 async function dgOpen(){if(!GD){try{GD=await fetch('guides/list.json?v=1').then(r=>r.json())}catch(e){GD=[]}}
  const A=GD.filter(g=>/[→]/.test(g.t)),B=GD.filter(g=>!/[→]/.test(g.t));
- const row=g=>`<div class="dgr"><span>${esc(g.t)}</span>${g.img.length?`<button type="button" data-gp="${g.id}">🖨 인쇄</button>`:''}${g.pdf?`<a href="guides/${g.pdf}" target="_blank" rel="noopener">PDF</a>`:''}${g.link?`<a href="${esc(g.link)}" target="_blank" rel="noopener">상세 ↗</a>`:''}</div>`;
+ const row=g=>`<div class="dgr"><span>${esc(g.t)}</span>${g.img.length?`<button type="button" data-gp="${g.id}">🖨 미리보기·인쇄</button>`:''}${g.pdf?`<a href="guides/${g.pdf}" target="_blank" rel="noopener">PDF</a>`:''}${g.link?`<a href="${esc(g.link)}" target="_blank" rel="noopener">상세 ↗</a>`:''}</div>`;
  $('dgL').innerHTML=`<div class="dgs">기종에서 기종으로 옮기기</div>${A.map(row).join('')}<div class="dgs">갤럭시 기능별</div>${B.map(row).join('')}`;$('dg').hidden=false}
 $('t-guide').onclick=dgOpen;$('dgX').onclick=()=>$('dg').hidden=true;$('dg').onclick=e=>{if(e.target.id==='dg')$('dg').hidden=true;
- const b=e.target.closest('[data-gp]');if(!b)return;const g=GD.find(x=>x.id===b.dataset.gp);let gp=$('gp');if(!gp){gp=document.createElement('div');gp.id='gp';document.body.appendChild(gp)}
- gp.innerHTML=g.img.map(n=>`<img src="guides/${n}" alt="">`).join('');
- if(wkPrintVia('gprint',`<div id="gp">${gp.innerHTML}</div>`,'데이터전송가이드'))return;Promise.all([...gp.querySelectorAll('img')].map(im=>im.complete?1:new Promise(ok=>{im.onload=im.onerror=ok}))).then(()=>{document.body.classList.add('gprint');window.print();setTimeout(()=>document.body.classList.remove('gprint'),500)})};
+ const b=e.target.closest('[data-gp]');if(!b)return;const g=GD.find(x=>x.id===b.dataset.gp);wkPreview(g.img.map(n=>`guides/${n}`),g.t)};
 /* [출력하기]: 구매 안내서를 만들어 그 부분만 인쇄 */
 $('copy').onclick=()=>{const k=formKey(false);$('pkN').textContent=k?('서식지: '+({sk_new:'SKT 신규계약서',sk_chg:'SKT 단말기/USIM 변경 신청서',kt:'KT 무선 신청서',lg:'LG U+ 가입신청서'}[k]||k)+' 앞장 · 상담 화면의 통신사·가입유형 기준'):'이 통신사는 서식지가 없어 상담 내역서만 출력돼요';
  document.querySelectorAll('#pk [data-pk]').forEach(b=>b.hidden=!k&&b.dataset.pk!=='none');$('pk').hidden=false};

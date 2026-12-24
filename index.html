@@ -2999,7 +2999,7 @@ function renderHome(show) {
 }
 // ---------- 고객상담: 따로 쓰던 매장 상담 프로그램(consult.html)을 그대로 띄움. 가격 관리 값은 그 기기 브라우저에 저장됨 ----------
 const CO = { on: false };
-const CO_VER = '20261224-1'; // 상담 프로그램(consult.html)을 고칠 때마다 바꿈 — 예전 것이 남아 보이지 않게
+const CO_VER = '20261224-2'; // 상담 프로그램(consult.html)을 고칠 때마다 바꿈 — 예전 것이 남아 보이지 않게
 function enterConsult() {
   { const prev = (PR.cur || {}).id; priceLoad().then(x => { if ((x || {}).id !== prev) { const fr = $('coFrame'); try { fr && fr.contentWindow && fr.contentWindow.wkPriceRefresh && fr.contentWindow.wkPriceRefresh(); } catch (e) { } } }); }
   if (CO.on) { navSync(); return; }
