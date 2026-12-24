@@ -780,7 +780,7 @@ function subscribe() {
 }
 
 // ---------- 그리기 ----------
-function render() { renderStores(); renderChannels(); renderList(); renderChat(); }
+function render() { renderStores(); renderChannels(); renderList(); renderChat(); try { prSync(); } catch (e) { } }
 
 function renderStores() {
   let total = 0;
@@ -866,6 +866,7 @@ $('stores').addEventListener('click', (e) => {
   const b = e.target.closest('[data-store]'); if (!b) return;
   S.store = b.dataset.store; S.ch = 'all'; S.sel = null; store('maetok.store', S.store);
   leaveCafe(); render();
+  try { const fr = $('coFrame'); if (fr && fr.contentWindow.wkPriceRefresh) fr.contentWindow.wkPriceRefresh(); } catch (er) { } // 매장마다 단가표 사용 여부가 달라 상담 화면도 다시 계산
 });
 $('channels').addEventListener('click', (e) => {
   const b = e.target.closest('[data-ch]'); if (!b) return;
@@ -2544,7 +2545,12 @@ function polParse(all, load, WS) {
 const PR_VAR = [['프로맥스', /프로맥스|promax|pro맥스/], ['맥스', /맥스|max/], ['프로', /프로|pro/], ['울트라', /울트라|ultra/], ['플러스', /플러스|\+|plus/], ['fe', /fe/], ['엣지', /엣지|edge/], ['에어', /에어|air/], ['듀오', /듀오|duo/]];
 function prNorm(t) { return String(t || '').toLowerCase().replace(/\s/g, '').replace(/\(.*?\)/g, '').replace(/갤럭시|galaxy|u\+|키즈폰|에디션\d*|new|np$/g, '').replace(/iphone/g, '아이폰').replace(/무너폰/g, '무너').replace(/(32|64|128|256|512|1t)(gb|g|tb)?$/, ''); }
 function prVars(n) { const out = []; let t = n; for (const [k, re] of PR_VAR) { if (re.test(t)) { out.push(k === '맥스' ? '프로맥스' : k); t = t.replace(re, ''); } } return { set: [...new Set(out)].sort().join(','), base: t.replace(/z(?=플립|폴드)/, '') }; }
+// 소매 법인 매장(나성·고운·논산)은 판매단가표를 쓰지 않음 → 단가표 자동 입력·오늘 판매단가 카드·업체 정책 고르기를 모두 끔
+const PR_OFF_IDS = ['nasung', 'goun', 'nonsan'];
+function prOff() { const sh = (UM.s || []).find(x => x.store_id === S.store); return PR_OFF_IDS.includes(S.store) || !!(sh && /소매/.test(sh.grp || '')); }
+function prSync() { const b = $('sPrBtn'); if (b) b.classList.toggle('hidden', prOff()); }
 function priceFind(carrier, model, sheet, jt) {
+  if (prOff()) return null;
   sheet = sheet || PR.cur; if (!sheet || !model) return null;
   const c = String(carrier || '').toUpperCase().replace('SKT', 'SK').replace('LGU+', 'LG').replace('U+', 'LG');
   const f = prVars(prNorm(model)), cap = (String(model).match(/(128|256|512|1t)/i) || [])[1];
@@ -2618,6 +2624,7 @@ function prBind() {
 // 업체별 정책: 기종·가입 유형에 맞는 업체 정책들 (리베 큰 순). 단가표가 고른 업체(def)가 맨 앞
 function polNorm(t) { return String(t || '').toLowerCase().replace(/\s|-/g, '').replace(/\(.*?\)/g, '').replace(/갤럭시|galaxy|u\+|new|np$/g, '').replace(/iphone|아이폰/g, '').replace(/울(?!트라)/g, '울트라').replace(/(32|64|128|256|512|1t)(gb|g|tb)?$/, ''); }
 function polFor(carrier, model, jt, contract, sheet, prefT) {
+  if (prOff()) return [];
   sheet = sheet || PR.cur; const P = sheet && sheet.policies; if (!P || !P.length || !model || !jt) return [];
   const c = String(carrier || '').toUpperCase().replace('SKT', 'SK').replace('LGU+', 'LG').replace('U+', 'LG');
   const f = prVars(polNorm(model)), cap = (String(model).match(/(512|1t)/i) || [])[1] || '';
@@ -2999,7 +3006,7 @@ function renderHome(show) {
 }
 // ---------- 고객상담: 따로 쓰던 매장 상담 프로그램(consult.html)을 그대로 띄움. 가격 관리 값은 그 기기 브라우저에 저장됨 ----------
 const CO = { on: false };
-const CO_VER = '20261224-2'; // 상담 프로그램(consult.html)을 고칠 때마다 바꿈 — 예전 것이 남아 보이지 않게
+const CO_VER = '20261224-3'; // 상담 프로그램(consult.html)을 고칠 때마다 바꿈 — 예전 것이 남아 보이지 않게
 function enterConsult() {
   { const prev = (PR.cur || {}).id; priceLoad().then(x => { if ((x || {}).id !== prev) { const fr = $('coFrame'); try { fr && fr.contentWindow && fr.contentWindow.wkPriceRefresh && fr.contentWindow.wkPriceRefresh(); } catch (e) { } } }); }
   if (CO.on) { navSync(); return; }
