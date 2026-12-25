@@ -1098,7 +1098,10 @@ if(db.ageVer!==AGE_VER){['SK','KT','LG'].forEach(c=>(db[c]||[]).forEach(m=>addAg
    add(c,'갤럭시 워치9 40mm','SM-L345N',529100,null,['그라파이트','크림']);});
  add('LG','갤럭시 S26 256','SM-S942N',1254000,'SM-S942N_NEW');
  add('SK','갤럭시 A17 (키즈 A175)','SM-A175N',319000,null);
-add('SK','ZEM폰 포켓몬 파이리 에디션 (A18)','SK_ZEM_A18',451000,'SM-A185N');{const z=db.SK.find(m=>m.code==='SK_ZEM_A18'),a=db.SK.find(m=>m.code==='SM-A185N');if(z&&z.est){z.g=a?JSON.parse(JSON.stringify(a.g)):{'55':293400};delete z.est}}
+add('SK','ZEM폰 포켓몬 파이리 에디션 (A18)','SK_ZEM_A18',451000,'SM-A185N');
+ /* ZEM폰 포켓몬 파이리 에디션 공통지원금: T다이렉트샵 지원금 조회 2026-12-15 공시 (기변·번이·신규 같음), 요금제별 */
+ {const z=db.SK.find(m=>m.code==='SK_ZEM_A18'),g={'129':293400,'119':293400,'109':293400,'99':293400,'89':293400,'79':293400,'69':293400,'59':293400,'55':293400,'49':293400,'45':293400,'39':285000,'33':270000,Z36:278000,Z26:247000,Z198:245000};
+  if(z&&(z.est||z.p!==451000||Object.keys(g).some(k=>z.g[k]!==g[k]))){z.p=451000;z.g=Object.assign(z.g||{},g);delete z.est;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}}
  add('KT','산리오캐릭터즈 키즈폰 (A18)','KT_SANRIO_A18',425700,'SM-A185N');
  add('LG','U+키즈폰 무너 에디션2 (A17)','LG_MOONER2',369500,null);
  add('LG','U+키즈폰 무너 에디션3 (A17)','LG_MOONER3',352000,null);
@@ -1331,7 +1334,7 @@ const baseName=m=>m.n.replace(CAP_RE,'').replace(/\s+/g,' ').trim();
 const capRank=c=>c.endsWith('TB')?parseFloat(c)*1024:+c||0;
 const sameGroup=i=>{const L=db[st.c],k=baseName(L[i]);return L.map((m,j)=>[m,j]).filter(([m])=>baseName(m)===k).sort((x,y)=>capRank(capOf(x[0]))-capRank(capOf(y[0]))||x[0].p-y[0].p)};
 /* 모델은 출시일 최신이 왼쪽(위)부터. 사양표 출시월, 없으면 아래 표, 모르면 맨 뒤 */
-const REL_X={LG_MOONER2:'2026.1',LG_MOONER3:'2026.12','SM-S947N_NEW':'2026.12','SM-S947N_512G_NEW':'2026.12','SM-S948N_NEW':'2026.12','SM-S948N_512G_NEW':'2026.12'};
+const REL_X={LG_MOONER2:'2026.1',LG_MOONER3:'2026.12',SK_ZEM_A18:'2026.12','SM-S947N_NEW':'2026.12','SM-S947N_512G_NEW':'2026.12','SM-S948N_NEW':'2026.12','SM-S948N_512G_NEW':'2026.12'};
 const relOf=m=>{const r=REL_X[m.code]||((specOf(m.n)||{}).rel)||'';const x=String(r).match(/(\d{4})\.(\d{1,2})/);return x?+x[1]*100+ +x[2]:0};
 const modelOrder=c=>db[c].map((m,i)=>[relOf(m),i,m.p||0]).sort((a,b)=>b[0]-a[0]||b[2]-a[2]||a[1]-b[1]).map(x=>x[1]);
 function renderGrid(){const q=($('mq').value||'').replace(/\s/g,'').toLowerCase();const L=db[st.c],seen=new Set();
